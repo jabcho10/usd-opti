@@ -1,0 +1,35 @@
+name: 시세 갱신
+
+on:
+  schedule:
+    # 미국 장 마감(20~21시 UTC) 뒤, 붐비는 정각을 피해 몇 번 시도한다
+    - cron: '17,47 21-23 * * 1-5'
+    - cron: '17 1-9/2 * * 2-6'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: prices
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install yfinance
+      - run: python scripts/update_prices.py
+      - name: 변경 시 커밋
+        run: |
+          if git diff --quiet docs/data/prices.csv; then echo "변경 없음"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/data/prices.csv
+          git commit -m "시세 갱신 $(tail -1 docs/data/prices.csv | cut -d, -f1)"
+          git pull --rebase origin main || true
+          git push
