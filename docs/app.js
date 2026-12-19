@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612192007';
+import * as E from './engine.js?v=202612192042';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -72,6 +72,7 @@ function render() {
   renderYearly(fin, org, bh);
   renderPeriods(s);
   renderTopDays(s);
+  renderQQQ(s.start, s.end);
   renderDisp(s.start, s.end);
   renderStats(fin);
   renderLots(s.end ? E.run(P, { variant: 'final', ...s, end: null }) : fin);
@@ -207,6 +208,37 @@ function renderTopDays(s) {
     ['dd', 0.6, 0.7, 0.85, 1].map(sc => `<tr class="${sc === s.scale ? 'hl' : ''}"><td>${sc === 'dd' ? '낙폭 비례 (최종안)' : '고정 ' + sc * 100 + '%'}</td>${
       starts.map(([, st]) => `<td>${cell(E.metrics(E.run(P, { ...s, start: st, end: null, scale: sc })))}</td>`).join('')}</tr>`).join('')
   }</tbody></table><p class="note">몬테카를로 기대 CAGR / MDD (기한 30/3/4): 낙폭 비례 25% / −37%, 고정 70% 21% / −33%, 85% 26% / −39%, 100% 29% / −43%.</p>`;
+}
+
+function renderQQQ(start, end) {
+  const W = P._wm.weeks, last = W.at(-1), prev = W.at(-2);
+  // 현재 위치: 마지막 종가가 속한 주
+  const lastD = P.dates.at(-1), done = new Date(lastD + 'T00:00:00Z').getUTCDay() === 5 || E.nextTradingDays(lastD, 1)[0] > last.key;
+  const thisMode = P._wm.modes.at(-1) || prev.mode;
+  const chip = m => `<span class="chip ${m}">${E.MODE_KO[m]}</span>`;
+  const tiles = [
+    ['QQQ 종가', usd(P.qqq.at(-1), 2), lastD],
+    ['중심주가', usd(last.center, 2), `+5% ${usd(last.center * 1.05, 0)} · +15% ${usd(last.center * 1.15, 0)}`],
+    ['이격도', pct(last.disp), done ? '이번 주 마감 기준' : '이번 주 진행 중'],
+    ['이번 주 모드', chip(thisMode), `${prev.last} 주 이격도 ${pct(prev.disp)}`],
+    [done ? '다음 주 모드' : '다음 주 예상', chip(last.mode), done ? '확정' : '이번 주 마지막 종가로 확정'],
+  ];
+  $('qpos').innerHTML = tiles.map(([l, v, c]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="cmp">${c}</div></div>`).join('');
+  const ws = W.filter(w => w.last >= start && (!end || w.last <= end));
+  const cq = css('--text-primary'), cm = css('--mode-middle'), cB = css('--mode-bottom'), cT = css('--mode-top');
+  legend('leg-qqq', [['QQQ', cq], ['중심주가', cm, true], ['+5% (바닥 경계)', cB, true], ['+15% (천장 경계)', cT, true]]);
+  const o = baseOpts({ type: 'logarithmic', ticks: { color: css('--text-secondary'), callback: v => {
+    const f = v / Math.pow(10, Math.floor(Math.log10(v) + 1e-9)); return [1, 2, 5].some(x => Math.abs(f - x) < 1e-6) ? usd(v) : ''; } } });
+  o.plugins.tooltip.callbacks = {
+    label: c => ` ${c.dataset.label}  ${usd(c.parsed.y, 2)}`,
+    afterBody: items => { const w = ws[items[0].dataIndex]; return w ? `이격도 ${pct(w.disp)} → 다음 주 ${E.MODE_KO[w.mode]}` : ''; },
+  };
+  draw('c-qqq', { type: 'line', data: { labels: ws.map(w => w.last), datasets: [
+    line('QQQ', ws.map(w => w.close), cq, { borderWidth: 1.8 }),
+    line('중심주가', ws.map(w => w.center), cm, { borderWidth: 1.2, borderDash: [6, 4] }),
+    line('+5%', ws.map(w => w.center * 1.05), cB, { borderWidth: 1, borderDash: [3, 3] }),
+    line('+15%', ws.map(w => w.center * 1.15), cT, { borderWidth: 1, borderDash: [3, 3] }),
+  ] }, options: o });
 }
 
 function renderDisp(start, end) {

@@ -50,7 +50,7 @@ h2 { font-size: 16px; margin: 0 0 12px; }
 h2 small { font-weight: 400; color: var(--text-secondary); font-size: 13px; margin-left: 6px; }
 h3 { font-size: 14px; margin: 14px 0 6px; }
 .sub { margin: 0; color: var(--text-secondary); font-size: 14px; }
-.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
+header.top { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap; margin-bottom: 16px; }
 .asof { font-size: 13px; color: var(--text-secondary); text-align: right; }
 
 .controls { display: flex; flex-wrap: wrap; gap: 10px 16px; margin: 0 0 16px; }
@@ -137,3 +137,7 @@ table.mini td, table.mini th { white-space: normal; }
 .chips button:hover { border-color: var(--text-secondary); }
 .chips button.on { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
 .controls input[type=date] { min-width: 150px; }
+
+.qpos { margin: 4px 0 12px; }
+.qpos .kpi .val { font-size: 20px; }
+.qpos .chip { font-size: 13px; }

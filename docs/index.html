@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USD 중심주가 + 추세 점수 매매법 — 백테스트</title>
-<link rel="stylesheet" href="style.css?v=202612192007">
+<link rel="stylesheet" href="style.css?v=202612192042">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -93,6 +93,13 @@
 </section>
 
 <section class="card">
+  <div class="card-head"><h2>QQQ와 중심주가 <small>로그 축 · 주간 종가</small></h2><div class="legend" id="leg-qqq"></div></div>
+  <div class="kpis qpos" id="qpos"></div>
+  <div class="chart tall"><canvas id="c-qqq" aria-label="QQQ와 중심주가"></canvas></div>
+  <p class="note">중심주가 = 100.31 × 1.0132<sup>x</sup> (x = (연도 − 2016) × 12 + (월 − 1)). 주간 종가가 중심주가 +5% 아래면 다음 주 바닥, +5~15%면 중간, +15% 위면 천장 모드.</p>
+</section>
+
+<section class="card">
   <div class="card-head"><h2>QQQ 주간 이격도 <small>중심주가 = 100.31 × 1.0132<sup>x</sup></small></h2><div class="legend" id="leg-disp"></div></div>
   <div class="chart"><canvas id="c-disp" aria-label="QQQ 이격도"></canvas></div>
 </section>
@@ -177,6 +184,6 @@
 
 <footer>백테스트 전용 페이지 (주문 계산은 별도). 계산은 이 브라우저에서 <code>engine.js</code>로 한다 (Python 기준 구현 <code>backtest.py</code>와 결과 일치). 시세는 평일 GitHub Actions가 갱신.</footer>
 </div>
-<script type="module" src="app.js?v=202612192007"></script>
+<script type="module" src="app.js?v=202612192042"></script>
 </body>
 </html>
