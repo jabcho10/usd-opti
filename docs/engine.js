@@ -48,7 +48,7 @@ export function parsePrices(text) {
   return { dates: rows.map(r => r[0]), usd: rows.map(r => +r[1]), qqq: rows.map(r => +r[2]) };
 }
 
-export function weeklyModes(dates, qqq) {
+export function weeklyModes(dates, qqq, center = centerPrice) {
   const weeks = [];
   dates.forEach((d, i) => {
     const k = weekKey(d);
@@ -56,7 +56,7 @@ export function weeklyModes(dates, qqq) {
     else weeks.push({ key: k, last: d, close: qqq[i] });
   });
   const idx = {};
-  weeks.forEach((w, i) => { w.center = centerPrice(w.last); w.disp = w.close / w.center - 1; w.mode = modeOf(w.disp); idx[w.key] = i; });
+  weeks.forEach((w, i) => { w.center = typeof center === 'function' ? center(w.last, i, weeks) : centerPrice(w.last); w.disp = w.close / w.center - 1; w.mode = modeOf(w.disp); idx[w.key] = i; });
   const modes = dates.map(d => { const i = idx[weekKey(d)]; return i > 0 ? weeks[i - 1].mode : null; });
   return { modes, weeks };
 }
@@ -79,7 +79,7 @@ export function multiplier(mode, s, trend) {
 export function run(P, opt = {}) {
   const V = VARIANTS[opt.variant || 'final'];
   const { start = '2007-03-01', end = null, days = {}, capital = 10000, fee = FEE, firstWeekTop = true,
-          scale = V.scale, cashRate = V.cashRate, seedEvery = V.seedEvery, scaleRule = null } = opt;
+          scale = V.scale, cashRate = V.cashRate, seedEvery = V.seedEvery, scaleRule = null, slip = 0 } = opt;
   let peakEq = capital, lastEq = capital;
   const periodKey = d => seedEvery === 'W' ? weekKey(d) : seedEvery === 'M' ? d.slice(0, 7) : seedEvery === 'Q' ? d.slice(0, 4) + 'Q' + Math.ceil(+d.slice(5, 7) / 3) : seedEvery === 'Y' ? d.slice(0, 4) : d;
   let orderSeed = capital;
@@ -118,7 +118,7 @@ export function run(P, opt = {}) {
     for (const l of lots) {
       const kind = t === l.exp ? 'MOC' : (c >= l.tp ? 'LOC' : null);
       if (kind) {
-        const proceeds = l.qty * c * (1 - fee - SEC), pnl = proceeds - l.cost;
+        const proceeds = l.qty * c * (1 - slip) * (1 - fee - SEC), pnl = proceeds - l.cost;
         cash += proceeds; realized += pnl;
         trades.push({ buy: l.d, sell: d, mode: l.mode, tier: l.tier, kind, qty: l.qty, px: l.px, out: c, ret: c / l.px - 1, pnl, hold: t - l.i });
       } else keep.push(l);
@@ -132,11 +132,12 @@ export function run(P, opt = {}) {
         const dq = Math.floor((B / F - B / L) / EXTRA_DIV);
         if (dq > 0) for (let j = 1; j < EXTRA_N; j++) { const pj = B / (q0 + j * dq); if (pj >= F && pj >= c) qty += dq; }
       }
-      while (qty > 0 && qty * c * (1 + fee) > cash + 1e-9) qty--;
+      const cb = c * (1 + slip);
+      while (qty > 0 && qty * cb * (1 + fee) > cash + 1e-9) qty--;
       if (qty > 0) {
-        const p = TIERS[mode], cost = qty * c * (1 + fee);
+        const p = TIERS[mode], cost = qty * cb * (1 + fee);
         cash -= cost;
-        lots.push({ i: t, d, mode, tier, qty, px: c, cost, tp: c * (1 + p.tp[tier - 1]), exp: t + cfg.days[mode], k: order.k, s: order.s });
+        lots.push({ i: t, d, mode, tier, qty, px: cb, cost, tp: cb * (1 + p.tp[tier - 1]), exp: t + cfg.days[mode], k: order.k, s: order.s });
         buys.push({ d, mode, tier, qty, px: c, k: order.k, s: order.s });
       }
     }
