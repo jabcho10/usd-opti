@@ -13,6 +13,11 @@ function fitBefore(dateIso, years) {
   for (const w of fw) { if (w.d < lo || w.d >= dateIso) continue; const x = xOf(w.d), y = Math.log(w.q); n++; sx += x; sy += y; sxx += x * x; sxy += x * y; }
   const b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n; return { a, b };
 }
+function fitSince(dateIso, from) {
+  let n = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
+  for (const w of fw) { if (w.d < from || w.d >= dateIso) continue; const x = xOf(w.d), y = Math.log(w.q); n++; sx += x; sy += y; sxx += x * x; sxy += x * y; }
+  const b = (n * sxy - sx * sy) / (n * sxx - sx * sx), a = (sy - b * sx) / n; return { a, b };
+}
 const n = base.dates.length, i0 = base.dates.findIndex(d => d >= '2007-03-01');
 const r = []; for (let i = 1; i < n; i++) r.push(base.usd[i] / base.usd[i - 1]);
 let s; const rnd = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32);
@@ -34,11 +39,12 @@ function evaluate(label, wm) {
 console.log('방식 | 바닥/중간/천장 % | 실제 CAGR MDD | 16~ CAGR MDD | 부트 CAGR MDD MDD5%');
 evaluate('원래 선 (사후)', E.weeklyModes(base.dates, base.qqq));
 const detail = [];
-for (const phase of [[2007, 2012, 2017, 2022], [2005, 2010, 2015, 2020, 2025]]) for (const W of [5, 10, 15]) for (const off of [0, 0.1329]) {
-  const fits = phase.map(y => ({ y, ...fitBefore(`${y}-01-01`, W) }));
+const PH = process.env.YEARLY ? [Array.from({ length: 20 }, (_, i) => 2007 + i)] : [[2007, 2012, 2017, 2022], [2005, 2010, 2015, 2020, 2025]];
+for (const phase of PH) for (const W of (process.env.YEARLY ? [5, 10, 15, 0] : [5, 10, 15])) for (const off of [0, 0.1329]) {
+  const fits = phase.map(y => ({ y, ...(W ? fitBefore(`${y}-01-01`, W) : fitSince(`${y}-01-01`, '2003-01-01')) }));
   const fn = d => { const y = +d.slice(0, 4); let f = fits[0]; for (const g of fits) if (g.y <= y) f = g; return Math.exp(f.a + f.b * xOf(d) - off); };
-  const label = `갱신 ${phase[0] === 2007 ? '07·12·17·22' : '10·15·20·25'} · 최근 ${W}년 · ${off ? '−13%' : '그대로'}`;
+  const label = `갱신 ${phase.length === 20 ? '매년' : phase[0] === 2007 ? '07·12·17·22' : '10·15·20·25'} · ${W ? '최근 ' + W + '년' : '2003년~누적'} · ${off ? '−13%' : '그대로'}`;
   evaluate(label, E.weeklyModes(base.dates, base.qqq, fn));
-  if (off === 0.1329 && W === 10) detail.push([label, fits.map(f => `${f.y}: 연 ${((Math.exp(f.b * 12) - 1) * 100).toFixed(0)}%`).join(', ')]);
+  if (off === 0.1329 && W === 10 && !process.env.YEARLY) detail.push([label, fits.map(f => `${f.y}: 연 ${((Math.exp(f.b * 12) - 1) * 100).toFixed(0)}%`).join(', ')]);
 }
 for (const [l, t] of detail) console.log(l, '→', t);
