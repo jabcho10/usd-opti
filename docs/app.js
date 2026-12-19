@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612191112';
+import * as E from './engine.js?v=202612191120';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -24,7 +24,7 @@ async function main() {
     if (v === 'custom') return;
     let [st, en] = v.split('|');
     const back = y => { const d = new Date(lastD + 'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() - y); return d.toISOString().slice(0, 10); };
-    if (st === 'y3') st = back(3); if (st === 'y1') st = back(1);
+    if (/^y\d+$/.test(st)) st = back(+st.slice(1));
     $('start').value = st; $('end').value = en || lastD;
   };
   $('preset').value = store.get('preset', '2007-03-01|');
@@ -189,7 +189,7 @@ function renderPeriods(s) {
   const starts = [['2007-03 ~', '2007-03-01'], ['2010-01 ~', '2010-01-01'], ['2016-01 ~', '2016-01-01'], ['2020-01 ~', '2020-01-01']];
   $('t-period').innerHTML = `<table><thead><tr><th>구간</th><th>최종안</th><th>이전안</th><th>원안</th><th>USD 보유</th></tr></thead><tbody>${
     starts.map(([l, st]) => {
-      const f = E.metrics(E.run(P, { ...s, start: st }));
+      const f = E.metrics(E.run(P, { ...s, start: st, end: null }));
       const p = E.metrics(E.run(P, { start: st, fee: s.fee, variant: 'prev' }));
       const g = E.metrics(E.run(P, { start: st, fee: s.fee, variant: 'original' }));
       const h = E.metrics(E.buyHold(P, st));
@@ -200,7 +200,7 @@ function renderTopDays(s) {
   const starts = [['2007~', '2007-03-01'], ['2010~', '2010-01-01'], ['2016~', '2016-01-01']];
   $('t-top').innerHTML = `<table><thead><tr><th>투입 비중</th>${starts.map(x => `<th>${x[0]}</th>`).join('')}</tr></thead><tbody>${
     ['dd', 0.6, 0.7, 0.85, 1].map(sc => `<tr class="${sc === s.scale ? 'hl' : ''}"><td>${sc === 'dd' ? '낙폭 비례 (최종안)' : '고정 ' + sc * 100 + '%'}</td>${
-      starts.map(([, st]) => `<td>${cell(E.metrics(E.run(P, { ...s, start: st, scale: sc })))}</td>`).join('')}</tr>`).join('')
+      starts.map(([, st]) => `<td>${cell(E.metrics(E.run(P, { ...s, start: st, end: null, scale: sc })))}</td>`).join('')}</tr>`).join('')
   }</tbody></table><p class="note">몬테카를로 기대 CAGR / MDD (기한 30/3/4): 낙폭 비례 25% / −37%, 고정 70% 21% / −33%, 85% 26% / −39%, 100% 29% / −43%.</p>`;
 }
 
