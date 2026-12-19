@@ -6,8 +6,6 @@ const pct = (x, d = 1) => (x >= 0 ? '+' : '') + (x * 100).toFixed(d) + '%';
 const pctU = (x, d = 1) => (x * 100).toFixed(d) + '%';
 const usd = (x, d = 0) => '$' + x.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const sgn = x => (x > 0 ? 'pos' : x < 0 ? 'neg' : '');
-const floor2 = x => Math.floor(x * 100 + 1e-9) / 100;
-const ceil2 = x => Math.ceil(x * 100 - 1e-9) / 100;
 const store = {
   get(k, d) { try { const v = localStorage.getItem('usdc-' + k); return v == null ? d : v; } catch { return d; } },
   set(k, v) { try { localStorage.setItem('usdc-' + k, v); } catch { /* 저장 불가 환경 */ } },
@@ -43,8 +41,6 @@ async function main() {
     const v = store.get(id, null); if (v != null && [...$(id).options].some(o => o.value === v)) $(id).value = v;
     $(id).addEventListener('change', () => { store.set(id, $(id).value); render(); });
   }
-  $('myseed').value = store.get('myseed', '10000');
-  for (const id of ['myseed', 'myheld', 'mytp', 'mydd']) $(id).addEventListener('input', () => { store.set(id, $(id).value); renderMyOrder(); });
   render();
 }
 
@@ -66,7 +62,6 @@ function render() {
   last = { fin, s };
   tickLen = (new Date(fin.end) - new Date(fin.start)) / 864e5 > 4 * 365 ? 4 : 7;
   renderKpis(fin, mF, mO, mB);
-  renderOrder(s.end ? E.run(P, { variant: 'final', ...s, end: null }) : fin);
   renderEquity(fin, org, bh);
   renderDD(fin, org);
   renderYearly(fin, org, bh);
@@ -86,80 +81,10 @@ function renderKpis(fin, m, mO, mB) {
     ['최대 낙폭', pctU(m.mdd), `${m.mddD} · 이전안 ${pctU(mO.mdd)}`],
     ['Calmar', m.calmar.toFixed(2), `이전안 ${mO.calmar.toFixed(2)} · 보유 ${mB.calmar.toFixed(2)}`],
     ['최종 자산', usd(m.final), `원금 ${usd(fin.capital)} · ${m.years.toFixed(1)}년`],
-    ['현재 낙폭', pctU(m.curDD), `전고점 ${m.curPeakD}`],
+    [last.s.end ? '종료일 낙폭' : '현재 낙폭', pctU(m.curDD), `전고점 ${m.curPeakD}`],
     ['연평균 체결', (n / m.years).toFixed(0) + '회', `매수 ${fin.buys.length} · 청산 ${fin.trades.length}`],
   ];
   $('kpis').innerHTML = tiles.map(([l, v, c]) => `<div class="kpi"><div class="lbl">${l}</div><div class="val">${v}</div><div class="cmp">${c}</div></div>`).join('');
-}
-
-// ── 다음 거래일 주문 ───────────────────────────────────────────
-function renderOrder(fin) {
-  const o = E.nextOrder(P, fin);
-  last.o = o;
-  const mk = E.MODE_KO[o.mode];
-  $('order-title').textContent = `${o.day} 주문 (${['일', '월', '화', '수', '목', '금', '토'][new Date(o.day + 'T00:00:00Z').getUTCDay()]})`;
-  $('order-mode').className = 'chip ' + o.mode; $('order-mode').textContent = mk + ' 모드';
-  const rows = [
-    ['모드 근거', `${o.week.last} 주 QQQ ${o.week.close.toFixed(2)} ÷ 중심주가 ${o.week.center.toFixed(2)} → 이격도 <b>${pct(o.week.disp)}</b>`],
-    ['추세 점수', `<b>${o.score > 0 ? '+' : ''}${o.score}</b> (${P.dates.at(-1)} 종가까지) → 배수 <b>${o.k}</b>`],
-    ['전일 종가', usd(o.prevClose, 2)],
-    ['장부 보유', `${o.held}건 · 시드 ${usd(o.seed)}`],
-  ];
-  let html = `<dl class="kv">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`;
-  if (o.order) {
-    const r = o.order;
-    html += `<dl class="kv" style="margin-top:12px">
-      <dt>매수</dt><dd class="big">${r.tier}티어 · ${usd(floor2(r.L), 2)} 이하 LOC</dd>
-      <dt>예산</dt><dd>시드의 ${(r.weight * o.k * o.scale * 100).toFixed(1)}% (티어 ${(r.weight * 100).toFixed(0)}% × 투입 ${(o.scale * 100).toFixed(0)}%${o.k !== 1 ? ' × ' + o.k : ''})${last.fin.cfg.scale === 'dd' ? ` · 장부 낙폭 ${pctU(o.dd)}` : ''}</dd>
-      <dt>익절</dt><dd>체결가 ${pct(r.tpRate, 1)} LOC</dd>
-      <dt>청산 기한</dt><dd>${r.days}거래일 뒤 <b>${r.expiry}</b> MOC</dd></dl>`;
-  } else {
-    html += `<p class="skip" style="margin-top:12px"><b>매수 없음</b> — ${o.reason}</p>`;
-  }
-  $('order-body').innerHTML = html;
-  let note = '';
-  if (o.preview) {
-    const nm = o.preview.mode;
-    note = `다음 주 모드는 이번 주 마지막 QQQ 종가로 정해진다. ${o.preview.last} 기준 이격도 ${pct(o.preview.disp)} — 이대로면 다음 주는 <b>${E.MODE_KO[nm]} 모드</b>${nm !== o.mode ? '로 바뀐다' : '가 유지된다'}.`;
-  }
-  $('order-note').innerHTML = note + ' 백테스트 장부(원금 $10,000, 위 설정) 기준이다. 실제 계좌는 시드와 보유 건수를 넣어 따로 계산한다 (회색 상자).';
-  const held = $('myheld'), saved = store.get('myheld', String(o.held));
-  held.innerHTML = Array.from({ length: 8 }, (_, i) => `<option value="${i}">${i}건${i === 7 ? ' (매수 없음)' : ''}</option>`).join('');
-  held.value = saved;
-  $('mytp').value = store.get('mytp', '');
-  $('mydd').value = store.get('mydd', '');
-  renderMyOrder();
-}
-
-function renderMyOrder() {
-  const o = last.o; if (!o) return;
-  const seed = +$('myseed').value || 0, held = +$('myheld').value, mytp = +$('mytp').value || 0;
-  const capMode = o.mode !== 'middle';
-  $('mytp-wrap').style.display = capMode ? '' : 'none';
-  if (held >= 7) { $('my-order').innerHTML = '<p class="skip">보유 7건 — 신규 매수 없음</p>'; return; }
-  if (o.k === 0) { $('my-order').innerHTML = `<p class="skip">추세 점수 ${o.score} — 매수 안 함</p>`; return; }
-  const p = E.TIERS[o.mode], tier = held + 1;
-  const myDD = Math.min(0, +$('mydd').value || 0) / 100;
-  const sc = last.fin.cfg.scale === 'dd' ? E.ddScale(myDD) : last.fin.cfg.scale;
-  const B = seed * sc * p.w[tier - 1] * o.k;
-  let L = floor2(o.prevClose * (1 + p.buy[tier - 1]));
-  if (capMode && held > 0 && mytp > 0) L = Math.min(L, Math.round((mytp - 0.01) * 100) / 100);
-  const F = floor2(L * 0.8), q0 = Math.floor(B / L);
-  if (q0 < 1) { $('my-order').innerHTML = '<p class="skip">예산이 1주 가격보다 작다</p>'; return; }
-  const rows = [[L, q0]];
-  if (tier < 7) {
-    const dq = Math.floor((B / F - B / L) / 5);
-    if (dq > 0) for (let j = 1; j < 50; j++) { const pj = B / (q0 + j * dq); if (pj >= F) rows.push([floor2(pj), dq]); }
-  }
-  const days = last.fin.cfg.days[o.mode], exp = E.nextTradingDays(P.dates.at(-1), 80)[days];
-  const tot = rows.reduce((a, r) => a + r[1], 0);
-  $('my-order').innerHTML = `
-    <div><b>${tier}티어</b> · 투입 ${(sc * 100).toFixed(0)}% · 예산 ${usd(B, 2)} · 기본 ${q0}주 @ ${usd(L, 2)} 이하 LOC</div>
-    <div style="font-size:13px;color:var(--text-secondary)">익절 = 체결가 × ${(1 + p.tp[tier - 1]).toFixed(3)} 올림 · 기한 ${exp} MOC${o.mode === 'top' ? ' · 오늘 기한인 보유분이 있으면 매수 안 함' : ''}</div>
-    <details${rows.length > 1 ? '' : ' hidden'}><summary>추가 LOC 주문 ${rows.length - 1}개 (합계 최대 ${tot}주, 하단 ${usd(F, 2)})</summary>
-    <table class="ladder"><thead><tr><th>지정가 (이하)</th><th>수량</th><th>누적</th></tr></thead><tbody>
-    ${(() => { let c = 0; return rows.map(([px, q]) => `<tr><td>${usd(px, 2)}</td><td>${q}</td><td>${c += q}</td></tr>`).join(''); })()}
-    </tbody></table></details>`;
 }
 
 // ── 차트 공통 ─────────────────────────────────────────────────
