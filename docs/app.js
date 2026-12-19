@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612191120';
+import * as E from './engine.js?v=202612191153';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -27,15 +27,20 @@ async function main() {
     if (/^y\d+$/.test(st)) st = back(+st.slice(1));
     $('start').value = st; $('end').value = en || lastD;
   };
-  $('preset').value = store.get('preset', '2007-03-01|');
-  if ($('preset').value === 'custom') { $('start').value = store.get('start', first); $('end').value = store.get('end', lastD); }
-  else applyPreset($('preset').value);
-  $('preset').addEventListener('change', () => { store.set('preset', $('preset').value); applyPreset($('preset').value); render(); });
+  const btns = [...$('preset').querySelectorAll('button')];
+  const mark = v => btns.forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  let cur = store.get('preset', '2007-03-01|');
+  if (cur === 'custom' || !btns.some(b => b.dataset.v === cur)) { $('start').value = store.get('start', first); $('end').value = store.get('end', lastD); cur = 'custom'; }
+  else applyPreset(cur);
+  mark(cur);
+  btns.forEach(b => b.addEventListener('click', () => { store.set('preset', b.dataset.v); applyPreset(b.dataset.v); mark(b.dataset.v); render(); }));
+  const onYear = btns.find(b => b.classList.contains('on') && b.parentElement.classList.contains('scroll'));
+  if (onYear) onYear.scrollIntoView({ block: 'nearest', inline: 'center' });
   for (const id of ['start', 'end']) $(id).addEventListener('change', () => {
     if ($('start').value < first) $('start').value = first;
     if (!$('end').value || $('end').value > lastD) $('end').value = lastD;
     if ($('end').value <= $('start').value) $('end').value = lastD;
-    $('preset').value = 'custom'; store.set('preset', 'custom'); store.set('start', $('start').value); store.set('end', $('end').value); render();
+    mark('custom'); store.set('preset', 'custom'); store.set('start', $('start').value); store.set('end', $('end').value); render();
   });
   for (const id of ['fee', 'botdays', 'middays', 'topdays', 'scale', 'cashrate', 'seedevery']) {
     const v = store.get(id, null); if (v != null && [...$(id).options].some(o => o.value === v)) $(id).value = v;
