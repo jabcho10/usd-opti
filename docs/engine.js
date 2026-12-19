@@ -179,9 +179,9 @@ export function yearly(res) {
   return out;
 }
 
-export function buyHold(P, start, capital = 10000) {
+export function buyHold(P, start, capital = 10000, end = null) {
   const i0 = P.dates.findIndex(d => d >= start), base = P.usd[i0];
-  const equity = P.dates.slice(i0).map((d, j) => ({ d, eq: capital * P.usd[i0 + j] / base }));
+  const equity = P.dates.slice(i0).map((d, j) => ({ d, eq: capital * P.usd[i0 + j] / base })).filter(e => !end || e.d <= end);
   return { equity, trades: [], capital };
 }
 

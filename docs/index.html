@@ -18,14 +18,25 @@
 </header>
 
 <section class="controls" aria-label="백테스트 설정">
-  <label>시작
-    <select id="start">
-      <option value="2007-03-01">2007-03 (전체)</option>
-      <option value="2010-01-01">2010-01</option>
-      <option value="2016-01-01">2016-01</option>
-      <option value="2020-01-01">2020-01</option>
-      <option value="2023-01-01">2023-01</option>
+  <label>기간 빠르게
+    <select id="preset">
+      <option value="2007-03-01|">전체 (2007-03~)</option>
+      <option value="2010-01-01|">2010~</option>
+      <option value="2016-01-01|">2016~</option>
+      <option value="2020-01-01|">2020~</option>
+      <option value="2023-01-01|">2023~</option>
+      <option value="y3|">최근 3년</option>
+      <option value="y1|">최근 1년</option>
+      <option value="2007-10-01|2009-12-31">금융위기 2007-10~2009-12</option>
+      <option value="2021-11-01|2023-06-30">반도체 하락장 2021-11~2023-06</option>
+      <option value="custom">직접 지정</option>
     </select>
+  </label>
+  <label>시작일
+    <input type="date" id="start" min="2007-03-01">
+  </label>
+  <label>종료일
+    <input type="date" id="end" min="2007-03-01">
   </label>
   <label>수수료(매수·매도 각)
     <select id="fee">
@@ -90,15 +101,16 @@
 </section>
 
 <section class="card">
+  <div class="card-head"><h2>연도별 수익률 <small id="yr-sub"></small></h2><div class="legend" id="leg-yr"></div></div>
+  <div class="chart"><canvas id="c-yr" aria-label="연도별 수익률"></canvas></div>
+  <div class="tbl-wrap" id="t-yr" style="margin-top:12px"></div>
+</section>
+
+<section class="card">
   <div class="card-head"><h2>낙폭 <small>전고점 대비</small></h2><div class="legend" id="leg-dd"></div></div>
   <div class="chart"><canvas id="c-dd" aria-label="낙폭"></canvas></div>
 </section>
 
-<section class="card">
-  <div class="card-head"><h2>연도별 수익률</h2><div class="legend" id="leg-yr"></div></div>
-  <div class="chart"><canvas id="c-yr" aria-label="연도별 수익률"></canvas></div>
-  <details><summary>표로 보기 (수익률 / 연중 최대 낙폭)</summary><div class="tbl-wrap" id="t-yr"></div></details>
-</section>
 
 <section class="grid2">
   <div class="card">

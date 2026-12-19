@@ -13,14 +13,33 @@ const store = {
   set(k, v) { try { localStorage.setItem('usdc-' + k, v); } catch { /* 저장 불가 환경 */ } },
 };
 
-let P, charts = {};
+let P, charts = {}, tickLen = 4;
 
 async function main() {
   const res = await fetch('data/prices.csv?v=' + Date.now());
   P = E.parsePrices(await res.text());
   P._wm = E.weeklyModes(P.dates, P.qqq);
   $('asof').innerHTML = `마지막 종가 <b>${P.dates.at(-1)}</b> · USD $${P.usd.at(-1).toFixed(2)} · QQQ $${P.qqq.at(-1).toFixed(2)}`;
-  for (const id of ['start', 'fee', 'botdays', 'middays', 'topdays', 'scale', 'cashrate', 'seedevery']) {
+  const first = '2007-03-01', lastD = P.dates.at(-1);
+  for (const id of ['start', 'end']) { $(id).min = first; $(id).max = lastD; }
+  const applyPreset = v => {
+    if (v === 'custom') return;
+    let [st, en] = v.split('|');
+    const back = y => { const d = new Date(lastD + 'T00:00:00Z'); d.setUTCFullYear(d.getUTCFullYear() - y); return d.toISOString().slice(0, 10); };
+    if (st === 'y3') st = back(3); if (st === 'y1') st = back(1);
+    $('start').value = st; $('end').value = en || lastD;
+  };
+  $('preset').value = store.get('preset', '2007-03-01|');
+  if ($('preset').value === 'custom') { $('start').value = store.get('start', first); $('end').value = store.get('end', lastD); }
+  else applyPreset($('preset').value);
+  $('preset').addEventListener('change', () => { store.set('preset', $('preset').value); applyPreset($('preset').value); render(); });
+  for (const id of ['start', 'end']) $(id).addEventListener('change', () => {
+    if ($('start').value < first) $('start').value = first;
+    if (!$('end').value || $('end').value > lastD) $('end').value = lastD;
+    if ($('end').value <= $('start').value) $('end').value = lastD;
+    $('preset').value = 'custom'; store.set('preset', 'custom'); store.set('start', $('start').value); store.set('end', $('end').value); render();
+  });
+  for (const id of ['fee', 'botdays', 'middays', 'topdays', 'scale', 'cashrate', 'seedevery']) {
     const v = store.get(id, null); if (v != null && [...$(id).options].some(o => o.value === v)) $(id).value = v;
     $(id).addEventListener('change', () => { store.set(id, $(id).value); render(); });
   }
@@ -31,7 +50,8 @@ async function main() {
 
 function settings() {
   const cr = $('cashrate').value;
-  return { start: $('start').value, fee: +$('fee').value,
+  const end = $('end').value && $('end').value < P.dates.at(-1) ? $('end').value : null;
+  return { start: $('start').value || '2007-03-01', end, fee: +$('fee').value,
            days: { bottom: +$('botdays').value, middle: +$('middays').value, top: +$('topdays').value },
            scale: $('scale').value === 'dd' ? 'dd' : +$('scale').value, cashRate: cr === 'hist' ? 'hist' : +cr, seedEvery: $('seedevery').value };
 }
@@ -40,20 +60,21 @@ let last; // 최근 계산 결과 (내 주문 계산용)
 function render() {
   const s = settings();
   const fin = E.run(P, { variant: 'final', ...s });
-  const org = E.run(P, { variant: 'prev', start: s.start, fee: s.fee });
-  const bh = E.buyHold(P, s.start);
+  const org = E.run(P, { variant: 'prev', start: s.start, end: s.end, fee: s.fee });
+  const bh = E.buyHold(P, s.start, 10000, s.end);
   const mF = E.metrics(fin), mO = E.metrics(org), mB = E.metrics(bh);
   last = { fin, s };
+  tickLen = (new Date(fin.end) - new Date(fin.start)) / 864e5 > 4 * 365 ? 4 : 7;
   renderKpis(fin, mF, mO, mB);
-  renderOrder(fin);
+  renderOrder(s.end ? E.run(P, { variant: 'final', ...s, end: null }) : fin);
   renderEquity(fin, org, bh);
   renderDD(fin, org);
-  renderYearly(fin, org);
+  renderYearly(fin, org, bh);
   renderPeriods(s);
   renderTopDays(s);
-  renderDisp(s.start);
+  renderDisp(s.start, s.end);
   renderStats(fin);
-  renderLots(fin);
+  renderLots(s.end ? E.run(P, { variant: 'final', ...s, end: null }) : fin);
   renderTrades(fin);
 }
 
@@ -163,7 +184,7 @@ function baseOpts(yOpts = {}) {
                  borderColor: css('--border'), borderWidth: 1, padding: 10, boxPadding: 4, usePointStyle: true },
     },
     scales: {
-      x: { ticks: { color: tc, maxTicksLimit: 8, maxRotation: 0, autoSkip: true, callback(v) { return String(this.getLabelForValue(v)).slice(0, 4); } }, grid: { display: false }, border: { color: gc } },
+      x: { ticks: { color: tc, maxTicksLimit: 8, maxRotation: 0, autoSkip: true, callback(v) { return String(this.getLabelForValue(v)).slice(0, tickLen); } }, grid: { display: false }, border: { color: gc } },
       y: { ticks: { color: tc }, grid: { color: gc }, border: { display: false }, ...yOpts },
     },
   };
@@ -191,7 +212,7 @@ function renderEquity(fin, org, bh) {
   const c1 = css('--series-1'), c2 = css('--series-2'), c3 = css('--series-3');
   legend('leg-eq', [['최종안', c1], ['이전안', c2], ['USD 보유', c3]]);
   const o = baseOpts({ type: 'logarithmic', ticks: { color: css('--text-secondary'), callback: v => {
-    const l = Math.log10(v); return Math.abs(l - Math.round(l)) < 1e-6 ? usd(v) : ''; } } });
+    const f = v / Math.pow(10, Math.floor(Math.log10(v) + 1e-9)); return [1, 2, 5].some(x => Math.abs(f - x) < 1e-6) ? usd(v) : ''; } } });
   o.plugins.tooltip.callbacks = { label: c => ` ${c.dataset.label}  ${usd(c.parsed.y)}` };
   draw('c-eq', { type: 'line', data: { labels: lab, datasets: [
     line('최종안', idx.map(i => fin.equity[i].eq), c1),
@@ -216,19 +237,26 @@ function renderDD(fin, org) {
   ] }, options: o });
 }
 
-function renderYearly(fin, org) {
-  const a = E.yearly(fin), b = E.yearly(org);
-  const c1 = css('--series-1'), c2 = css('--series-2');
-  legend('leg-yr', [['최종안', c1], ['이전안', c2]]);
+function renderYearly(fin, org, bh) {
+  const a = E.yearly(fin), b = E.yearly(org), h = E.yearly(bh);
+  const c1 = css('--series-1'), c2 = css('--series-2'), c3 = css('--series-3');
+  const d0 = fin.equity[0].d, d1 = fin.equity.at(-1).d;
+  const part = y => (d0.slice(0, 4) == y && d0.slice(5) > '01-07') || (d1.slice(0, 4) == y && d1.slice(5) < '12-24');
+  $('yr-sub').textContent = `${d0} ~ ${d1}`;
+  legend('leg-yr', [['최종안', c1], ['이전안', c2], ['USD 보유', c3]]);
   const o = baseOpts({ ticks: { color: css('--text-secondary'), callback: v => v + '%' } });
+  o.scales.x.ticks.callback = function (v) { return this.getLabelForValue(v); };
   o.plugins.tooltip.callbacks = { label: c => ` ${c.dataset.label}  ${pct(c.parsed.y / 100, 0)}` };
   const ds = (l, ys, c) => ({ label: l, data: ys.map(y => y.ret * 100), backgroundColor: c, borderRadius: 4, borderSkipped: 'start',
-                              categoryPercentage: 0.75, barPercentage: 0.9 });
-  draw('c-yr', { type: 'bar', data: { labels: a.map(y => y.year + (y.year === +P.dates.at(-1).slice(0, 4) ? '*' : '')),
-    datasets: [ds('최종안', a, c1), ds('이전안', b, c2)] }, options: o });
-  $('t-yr').innerHTML = `<table><thead><tr><th>연도</th><th>최종안</th><th>연중 낙폭</th><th>이전안</th><th>연중 낙폭</th></tr></thead><tbody>${
-    a.map((y, i) => `<tr><td>${y.year}</td><td class="${sgn(y.ret)}">${pct(y.ret, 0)}</td><td>${pctU(y.mdd, 0)}</td><td class="${sgn(b[i].ret)}">${pct(b[i].ret, 0)}</td><td>${pctU(b[i].mdd, 0)}</td></tr>`).join('')
-  }</tbody></table><p class="note">* 올해는 ${P.dates.at(-1)}까지.</p>`;
+                              categoryPercentage: 0.8, barPercentage: 0.9 });
+  draw('c-yr', { type: 'bar', data: { labels: a.map(y => y.year + (part(y.year) ? '*' : '')),
+    datasets: [ds('최종안', a, c1), ds('이전안', b, c2), ds('USD 보유', h, c3)] }, options: o });
+  const mF = E.metrics(fin), mO = E.metrics(org), mB = E.metrics(bh);
+  const tdR = x => `<td class="${sgn(x)}">${pct(x, 0)}</td>`;
+  $('t-yr').innerHTML = `<table><thead><tr><th>연도</th><th>최종안</th><th>낙폭</th><th>이전안</th><th>낙폭</th><th>USD 보유</th><th>낙폭</th></tr></thead><tbody>${
+    a.map((y, i) => `<tr><td>${y.year}${part(y.year) ? '*' : ''}</td>${tdR(y.ret)}<td>${pctU(y.mdd, 0)}</td>${tdR(b[i].ret)}<td>${pctU(b[i].mdd, 0)}</td>${tdR(h[i].ret)}<td>${pctU(h[i].mdd, 0)}</td></tr>`).join('')
+  }<tr class="hl"><td>연평균 (CAGR) / 전체 MDD</td>${tdR(mF.cagr)}<td>${pctU(mF.mdd, 0)}</td>${tdR(mO.cagr)}<td>${pctU(mO.mdd, 0)}</td>${tdR(mB.cagr)}<td>${pctU(mB.mdd, 0)}</td></tr>
+  </tbody></table><p class="note">낙폭은 연중 최대 낙폭. * 표시는 기간이 1년이 안 되는 해 (${d0} ~ ${d1}). 이전안 = 50/10/5 · 전액 투입.</p>`;
 }
 
 function cell(m) { return `${pctU(m.cagr)} / ${pctU(m.mdd)} <span style="color:var(--text-secondary)">(${m.calmar.toFixed(2)})</span>`; }
@@ -251,8 +279,8 @@ function renderTopDays(s) {
   }</tbody></table><p class="note">몬테카를로 기대 CAGR / MDD (기한 30/3/4): 낙폭 비례 25% / −37%, 고정 70% 21% / −33%, 85% 26% / −39%, 100% 29% / −43%.</p>`;
 }
 
-function renderDisp(start) {
-  const ws = P._wm.weeks.filter(w => w.last >= start);
+function renderDisp(start, end) {
+  const ws = P._wm.weeks.filter(w => w.last >= start && (!end || w.last <= end));
   const cB = css('--mode-bottom'), cT = css('--mode-top'), c1 = css('--text-primary');
   legend('leg-disp', [['이격도', c1], ['15% (천장 경계)', cT, true], ['5% (바닥 경계)', cB, true]]);
   const o = baseOpts({ ticks: { color: css('--text-secondary'), callback: v => v + '%' } });
