@@ -155,4 +155,8 @@ table.mini td, table.mini th { white-space: normal; }
 
 h3.sub { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 12px 0 6px; }
 
-.asof a.olink { color: var(--series-1); text-decoration: none; font-weight: 600; }
+
+.tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 4px; margin: -8px -4px 16px; padding: 8px 4px; background: var(--bg); border-bottom: 1px solid var(--border); }
+.tabs a { flex: 1; text-align: center; padding: 11px 0; border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--text-secondary); text-decoration: none; }
+.tabs a:hover { background: var(--surface-2); }
+.tabs a.on { background: var(--series-1); color: #fff; }

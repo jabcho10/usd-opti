@@ -4,17 +4,21 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USD 중심주가 매매법 — 오늘 주문</title>
-<link rel="stylesheet" href="style.css?v=202612202150">
-<link rel="stylesheet" href="order.css?v=202612202150">
+<link rel="stylesheet" href="style.css?v=202612202153">
+<link rel="stylesheet" href="order.css?v=202612202153">
 </head>
 <body>
 <div class="viz-root">
+<nav class="tabs" aria-label="페이지">
+  <a href="index.html">백테스트</a>
+  <a href="order.html" class="on" aria-current="page">오늘 주문</a>
+</nav>
 <header class="top">
   <div>
     <h1 id="o-title">주문 계산 중…</h1>
     <p class="sub">USD 중심주가 + 추세 점수 · 최종안 (기한 30/3/4 · 계좌 낙폭 비례 · 주간 시드)</p>
   </div>
-  <div class="asof"><span id="asof">데이터 불러오는 중…</span><br><a href="index.html">백테스트 보기 →</a></div>
+  <div class="asof" id="asof">데이터 불러오는 중…</div>
 </header>
 
 <section class="card">
@@ -81,6 +85,6 @@
 
 <footer>장 마감 후 시세가 자동 갱신됩니다. 주문 전 마지막 종가 날짜를 확인하세요. 투자 판단의 책임은 본인에게 있습니다.</footer>
 </div>
-<script type="module" src="order.js?v=202612202150"></script>
+<script type="module" src="order.js?v=202612202153"></script>
 </body>
 </html>
