@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USD 중심주가 + 추세 점수 매매법 — 백테스트</title>
-<link rel="stylesheet" href="style.css?v=202612200945">
+<link rel="stylesheet" href="style.css?v=202612201037">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -32,6 +32,9 @@
   <label>종료일
     <input type="date" id="end" min="2007-03-01">
   </label>
+  <details class="adv" id="adv">
+    <summary>세부 설정 <span id="adv-sum"></span></summary>
+    <div class="adv-body">
   <label>수수료(매수·매도 각)
     <select id="fee">
       <option value="0.0005">0.05%</option>
@@ -58,6 +61,8 @@
   <label>시드 갱신
     <select id="seedevery"><option value="W">매주</option><option value="D">매일</option><option value="M">매월</option></select>
   </label>
+    </div>
+  </details>
 </section>
 
 <section class="kpis" id="kpis"></section>
@@ -185,6 +190,6 @@
 
 <footer>백테스트 전용 페이지 (주문 계산은 별도). 계산은 이 브라우저에서 <code>engine.js</code>로 한다 (Python 기준 구현 <code>backtest.py</code>와 결과 일치). 시세는 평일 GitHub Actions가 갱신.</footer>
 </div>
-<script type="module" src="app.js?v=202612200945"></script>
+<script type="module" src="app.js?v=202612201037"></script>
 </body>
 </html>

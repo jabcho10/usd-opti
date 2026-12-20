@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612200945';
+import * as E from './engine.js?v=202612201037';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -51,7 +51,13 @@ async function main() {
   render();
 }
 
+function advSummary() {
+  const t = id => $(id).options[$(id).selectedIndex].text.replace(/\s*\(.*\)/, '');
+  $('adv-sum').textContent = `수수료 ${t('fee')} · 기한 ${$('botdays').value}/${$('middays').value}/${$('topdays').value} · ${t('scale')} · 이자 ${t('cashrate')} · 시드 ${t('seedevery')}`;
+}
+
 function settings() {
+  advSummary();
   const cr = $('cashrate').value;
   const end = $('end').value && $('end').value < P.dates.at(-1) ? $('end').value : null;
   return { start: $('start').value || '2007-03-01', end, fee: +$('fee').value,
