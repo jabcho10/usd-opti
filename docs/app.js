@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612201037';
+import * as E from './engine.js?v=202612201042';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -30,14 +30,14 @@ async function main() {
     $('start').value = st; $('end').value = en || lastD;
   };
   const btns = [...$('preset').querySelectorAll('button')];
-  const mark = v => btns.forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  const ysel = $('yearsel'), yvals = [...ysel.options].map(o => o.value).filter(Boolean);
+  const mark = v => { btns.forEach(b => b.classList.toggle('on', b.dataset.v === v)); ysel.value = yvals.includes(v) ? v : ''; ysel.classList.toggle('on', yvals.includes(v)); };
   let cur = store.get('preset', '2007-03-01|');
-  if (cur === 'custom' || !btns.some(b => b.dataset.v === cur)) { $('start').value = store.get('start', first); $('end').value = store.get('end', lastD); cur = 'custom'; }
+  if (cur === 'custom' || !(btns.some(b => b.dataset.v === cur) || yvals.includes(cur))) { $('start').value = store.get('start', first); $('end').value = store.get('end', lastD); cur = 'custom'; }
   else applyPreset(cur);
   mark(cur);
   btns.forEach(b => b.addEventListener('click', () => { store.set('preset', b.dataset.v); applyPreset(b.dataset.v); mark(b.dataset.v); render(); }));
-  const onYear = btns.find(b => b.classList.contains('on') && b.parentElement.classList.contains('scroll'));
-  if (onYear) onYear.scrollIntoView({ block: 'nearest', inline: 'center' });
+  ysel.addEventListener('change', () => { const v = ysel.value; if (!v) return; store.set('preset', v); applyPreset(v); mark(v); render(); });
   for (const id of ['start', 'end']) $(id).addEventListener('change', () => {
     if ($('start').value < first) $('start').value = first;
     if (!$('end').value || $('end').value > lastD) $('end').value = lastD;
