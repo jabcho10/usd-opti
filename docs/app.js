@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612201042';
+import * as E from './engine.js?v=202612201346';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -279,10 +279,14 @@ function renderLots(fin) {
   }</tbody></table>`;
 }
 function renderTrades(fin) {
-  const t = fin.trades.slice(-30).reverse();
-  $('t-trades').innerHTML = `<table><thead><tr><th>매도일</th><th>구분</th><th>매수일</th><th>모드·티어</th><th>매수가</th><th>매도가</th><th>수익률</th><th>보유일</th><th>손익</th></tr></thead><tbody>${
+  const all = fin.trades, by = [...all].sort((x, y) => y.ret - x.ret);
+  const tbl = t => t.length ? `<table><thead><tr><th>매도일</th><th>구분</th><th>매수일</th><th>모드·티어</th><th>매수가</th><th>매도가</th><th>수익률</th><th>보유일</th><th>손익</th></tr></thead><tbody>${
     t.map(x => `<tr><td>${x.sell}</td><td>${x.kind}</td><td>${x.buy}</td><td>${E.MODE_KO[x.mode]} ${x.tier}</td><td>${usd(x.px, 2)}</td><td>${usd(x.out, 2)}</td><td class="${sgn(x.ret)}">${pct(x.ret)}</td><td>${x.hold}</td><td class="${sgn(x.pnl)}">${usd(x.pnl)}</td></tr>`).join('')
-  }</tbody></table>`;
+  }</tbody></table>` : '<p class="note">이 기간에 청산된 거래가 없습니다.</p>';
+  const n = all.length, w = all.filter(x => x.ret > 0).length;
+  $('tr-sub').textContent = n ? `· 청산 ${n.toLocaleString()}건 · 승률 ${(w / n * 100).toFixed(0)}%` : '';
+  $('t-top').innerHTML = tbl(by.slice(0, 5));
+  $('t-worst').innerHTML = tbl(by.slice(-5).reverse());
 }
 
 main().catch(e => { $('asof').textContent = '데이터를 불러오지 못했다: ' + e.message; console.error(e); });

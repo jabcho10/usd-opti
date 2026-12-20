@@ -152,3 +152,5 @@ table.mini td, table.mini th { white-space: normal; }
 
 .yearsel { font: inherit; font-size: 14px; padding: 7px 30px 7px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); min-height: 36px; }
 .yearsel.on { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
+
+h3.sub { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 12px 0 6px; }
