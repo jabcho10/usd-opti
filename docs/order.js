@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612202146';
+import * as E from './engine.js?v=202612202150';
 
 // 최종안 설정
 const CFG = E.VARIANTS.final;
@@ -12,7 +12,7 @@ const wd = d => WD[new Date(d + 'T00:00:00Z').getUTCDay()];
 
 // ── 저장 (이 기기 localStorage) ───────────────────────────────
 const KEY = 'usdc-order-v1';
-const blank = () => ({ cash: null, peak: null, seed: null, seedWk: null, fee: 0.05, lots: [], snaps: {} });
+const blank = () => ({ ver: 2, cash: null, peak: null, seed: null, seedWk: null, seedManual: false, fee: 0.05, lots: [], snaps: {} });
 let S;
 function load() { try { S = { ...blank(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { S = blank(); } }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* 저장 불가 */ } }
@@ -29,7 +29,15 @@ async function main() {
   $('asof').innerHTML = `마지막 종가 <b>${last}</b> (${wd(last)}) · USD $${P.usd.at(-1).toFixed(2)} · QQQ $${P.qqq.at(-1).toFixed(2)}`;
   for (const id of ['cash', 'peak', 'seed', 'fee']) {
     if (S[id] != null) $(id).value = S[id];
-    $(id).addEventListener('input', () => { const v = $(id).value; S[id] = v === '' ? null : +v; if (id === 'seed') S.seedWk = E.weekKey(day); save(); render(); });
+    // 입력 중간값(6 → 60 → 600…)이 저장되지 않게, 입력을 마쳤을 때(change)만 반영
+    $(id).addEventListener('change', () => {
+      const v = $(id).value; S[id] = v === '' ? null : +v;
+      if (id === 'seed') { S.seedManual = S.seed != null; S.seedWk = E.weekKey(day); }
+      if (id === 'cash' && !S.seedManual) S.seed = null; // 현금을 고치면 시드도 다시 계산
+      if (id === 'cash' && !S.lots.length && !S.peakManual) S.peak = null; // 보유분이 없을 때 고친 현금은 전고점도 새로
+      if (id === 'peak') S.peakManual = S.peak != null;
+      save(); render();
+    });
   }
   $('b-date').value = day;
   $('b-date').addEventListener('input', () => { fillMt(); fillHint(); });
@@ -56,7 +64,11 @@ function compute() {
   const peak = S.peak ?? eq, dd = peak > 0 ? Math.min(0, eq / peak - 1) : 0, sc = E.ddScale(dd);
   // 주간 시드 = 현금 + 보유 매수원가 (실현 손익만 반영), 주가 바뀌면 새로 고정
   const book = cash + lots.reduce((a, l) => a + l.cost, 0);
-  if (S.cash != null && S.seedWk !== wk) { S.seed = Math.round(book * 100) / 100; S.seedWk = wk; save(); $('seed').value = S.seed; }
+  // 새 주가 시작됐거나, 직접 넣은 값이 아니면서 비어 있거나 예전 방식(v1)으로 저장된 시드면 다시 고정
+  if (S.cash != null && (S.seedWk !== wk || S.seed == null || (!S.seedManual && S.ver !== 2))) {
+    if (S.seedWk !== wk) S.seedManual = false;
+    S.seed = Math.round(book * 100) / 100; S.seedWk = wk; S.ver = 2; save(); $('seed').value = S.seed;
+  }
   const seed = S.seed ?? book;
   const sells = lots.filter(l => l.d < day).map(l => ({ l, moc: l.exp === day }));
   const out = { mode, pw, s, k, c0, cash, eq, peak, dd, sc, seed, book, lots, sells, order: null, reason: null, feeR, tN };
