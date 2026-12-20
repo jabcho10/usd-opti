@@ -34,3 +34,11 @@ textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospa
 .o-note:empty { display: none; }
 .btn.wide { width: 100%; padding: 11px; font-size: 15px; margin-top: 6px; }
 #o-detail .kv { margin-top: 8px; }
+
+.recon { border: 2px solid var(--mode-middle, #c98a00); }
+.editbox { margin-top: 12px; padding: 12px; border-radius: 10px; background: var(--surface-2); }
+.loglist { list-style: none; padding: 0; margin: 0 0 10px; font-size: 13px; }
+.loglist li { padding: 6px 0; border-bottom: 1px solid var(--grid); }
+.loglist li span { color: var(--text-secondary); margin-right: 8px; font-variant-numeric: tabular-nums; }
+.btn:disabled { opacity: .5; cursor: default; }
+[hidden] { display: none !important; }

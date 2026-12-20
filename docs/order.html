@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USD 중심주가 매매법 — 오늘 주문</title>
-<link rel="stylesheet" href="style.css?v=202612202154">
-<link rel="stylesheet" href="order.css?v=202612202154">
+<link rel="stylesheet" href="style.css?v=202612202159">
+<link rel="stylesheet" href="order.css?v=202612202159">
 </head>
 <body>
 <div class="viz-root">
@@ -20,6 +20,12 @@
   </div>
   <div class="asof" id="asof">데이터 불러오는 중…</div>
 </header>
+
+<section class="card recon" id="recon" hidden>
+  <div class="card-head"><h2 id="recon-h">체결 확인</h2></div>
+  <div id="recon-body"></div>
+  <div class="row-btns"><button type="button" class="btn primary" id="recon-ok">이대로 반영</button><button type="button" class="btn" id="recon-skip">건너뛰기 (직접 처리)</button></div>
+</section>
 
 <section class="card order-main">
   <div class="card-head"><h2 id="o-orders-h">주문</h2><span class="chip" id="o-mode"></span></div>
@@ -60,6 +66,27 @@
     <button type="button" class="btn primary" id="b-add" style="margin-top:10px">기록</button>
     <p class="note">기록하면 현금에서 매수 금액(수수료 포함)을 뺍니다. 익절가와 청산 기한은 체결가 기준으로 자동 계산됩니다.</p>
   </details>
+  <div id="editlot" class="editbox" hidden>
+    <h3 class="sub" style="margin-top:0">보유 건 수정</h3>
+    <input type="hidden" id="e-id">
+    <div class="acct">
+      <label>매수일<input type="date" id="e-d"></label>
+      <label>모드<select id="e-mode"><option value="bottom">바닥</option><option value="middle">중간</option><option value="top">천장</option></select></label>
+      <label>티어<select id="e-tier"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select></label>
+      <label>수량<input type="number" id="e-qty" inputmode="numeric" step="1" min="1"></label>
+      <label>체결가<input type="number" id="e-px" inputmode="decimal" step="0.01" min="0"></label>
+      <label>익절가<input type="number" id="e-tp" inputmode="decimal" step="0.01" min="0"></label>
+      <label>청산 기한<input type="date" id="e-exp"></label>
+    </div>
+    <div class="row-btns"><button type="button" class="btn primary" id="e-save">저장</button><button type="button" class="btn" id="e-retier">익절가·기한 규칙대로 다시 계산</button><button type="button" class="btn ghost" id="e-cancel">취소</button></div>
+    <p class="note" style="margin-top:0">수정은 현금을 바꾸지 않습니다. 체결가나 수량을 고쳐 현금도 달라졌다면 현금 칸도 고치세요.</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2>기록</h2>
+  <div id="log"></div>
+  <button type="button" class="btn" id="undo">되돌리기</button>
 </section>
 
 <section class="card">
@@ -86,6 +113,6 @@
 
 <footer>장 마감 후 시세가 자동 갱신됩니다. 주문 전 마지막 종가 날짜를 확인하세요. 투자 판단의 책임은 본인에게 있습니다.</footer>
 </div>
-<script type="module" src="order.js?v=202612202154"></script>
+<script type="module" src="order.js?v=202612202159"></script>
 </body>
 </html>
