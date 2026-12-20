@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612201346';
+import * as E from './engine.js?v=202612201355';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -285,7 +285,7 @@ function renderTrades(fin) {
   }</tbody></table>` : '<p class="note">이 기간에 청산된 거래가 없습니다.</p>';
   const n = all.length, w = all.filter(x => x.ret > 0).length;
   $('tr-sub').textContent = n ? `· 청산 ${n.toLocaleString()}건 · 승률 ${(w / n * 100).toFixed(0)}%` : '';
-  $('t-top').innerHTML = tbl(by.slice(0, 5));
+  $('t-best').innerHTML = tbl(by.slice(0, 5));
   $('t-worst').innerHTML = tbl(by.slice(-5).reverse());
 }
 
