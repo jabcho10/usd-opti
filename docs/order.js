@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612202153';
+import * as E from './engine.js?v=202612202154';
 
 // 최종안 설정
 const CFG = E.VARIANTS.final;
@@ -103,7 +103,7 @@ function compute() {
 // ── 화면 ────────────────────────────────────────────────────
 function render() {
   const o = ctx = compute();
-  $('o-title').textContent = `${day} (${wd(day)}) 주문`;
+  $('o-orders-h').textContent = `${day.slice(5).replace('-', '/')} (${wd(day)}) 주문`;
   $('o-mode').className = 'chip ' + o.mode; $('o-mode').textContent = E.MODE_KO[o.mode] + ' 모드';
   $('o-why').innerHTML = [
     ['모드 근거', `${o.pw.last} QQQ ${o.pw.close.toFixed(2)} ÷ 중심주가 ${o.pw.center.toFixed(2)} → 이격도 <b>${pct(o.pw.disp)}</b>`],
@@ -112,35 +112,33 @@ function render() {
   ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('o-preview').innerHTML = o.preview ? `다음 주 모드는 이번 주 마지막 QQQ 종가로 정해집니다. ${o.preview.last} 기준 이격도 ${pct(o.preview.disp)} — 이대로면 다음 주는 <b>${E.MODE_KO[o.preview.mode]} 모드</b>${o.preview.mode !== o.mode ? '로 바뀝니다' : '가 유지됩니다'}.` : '';
 
-  // 매도
-  const sl = o.sells;
-  $('o-sell').innerHTML = `<h3 class="sub">매도 ${sl.length}건</h3>` + (sl.length ? `<div class="tbl-wrap"><table><thead><tr><th>구분</th><th>수량</th><th>지정가</th><th>매수일 · 모드·티어</th></tr></thead><tbody>${
-    sl.map(({ l, moc }) => `<tr${moc ? ' class="hl"' : ''}><td>${moc ? 'MOC (기한)' : 'LOC 익절'}</td><td>${l.qty}</td><td>${moc ? '시장가' : usd(l.tp) + ' 이상'}</td><td>${l.d} · ${E.MODE_KO[l.mode]} ${l.tier}</td></tr>`).join('')
-  }</tbody></table></div>` : '<p class="skip">보유분 없음</p>');
-
-  // 매수
-  let h = '<h3 class="sub">매수</h3>';
+  // 주문 줄 (핵심)
+  const lines = [];
+  for (const { l, moc } of o.sells) lines.push(moc
+    ? { side: 'sell', tag: 'MOC 매도', qty: l.qty, px: '시장가(종가)', sub: `${l.d} ${E.MODE_KO[l.mode]} ${l.tier}티어 · 청산 기한` }
+    : { side: 'sell', tag: 'LOC 매도', qty: l.qty, px: `${usd(l.tp)} 이상`, sub: `${l.d} ${E.MODE_KO[l.mode]} ${l.tier}티어 · 익절` });
   if (o.order) {
-    const r = o.order, tot = r.ladder.reduce((a, x) => a + x.qty, 0);
-    h += `<dl class="kv">
-      <dt>티어</dt><dd><b>${r.tier}티어</b> · 시드의 ${(r.w * o.k * o.sc * 100).toFixed(1)}% (티어 ${(r.w * 100).toFixed(0)}% × 투입 ${(o.sc * 100).toFixed(0)}%${o.k !== 1 ? ' × ' + o.k : ''})</dd>
-      <dt>예산</dt><dd>${usd(r.B)}</dd>
-      <dt>기본 주문</dt><dd class="big">${r.ladder[0].qty}주 · ${usd(r.L)} 이하 LOC</dd>
-      <dt>지정가 근거</dt><dd>전일 종가 ${pct(r.buy, 1)}${r.capped ? ` → 보유분 최저 익절가 아래로 제한` : ''}</dd>
+    const r = o.order;
+    r.ladder.forEach((x, i) => lines.push({ side: 'buy', tag: 'LOC 매수', qty: x.qty, px: `${usd(x.px)} 이하`, sub: i ? '추가' : `${r.tier}티어 기본`, extra: i > 0 }));
+  }
+  const extras = lines.filter(x => x.extra).length;
+  const row = x => `<div class="oline ${x.side}"><span class="otag">${x.tag}</span><span class="oqty">${x.qty}주</span><span class="opx">${x.px}</span><span class="osub">${x.sub}</span></div>`;
+  let h = lines.filter(x => !x.extra).map(row).join('');
+  if (extras) h += `<details class="oextra"><summary>추가 LOC 매수 ${extras}개 더 보기 (하단 ${usd(o.order.F)})</summary>${lines.filter(x => x.extra).map(row).join('')}</details>`;
+  if (!o.order) h += `<div class="oline none"><span class="otag">매수 없음</span><span class="osub">${o.reason}</span></div>`;
+  if (!lines.length && !o.order) h = `<div class="oline none"><span class="otag">주문 없음</span><span class="osub">${o.reason}</span></div>`;
+  $('o-lines').innerHTML = h;
+
+  // 근거: 매수
+  if (o.order) {
+    const r = o.order;
+    $('o-buy').innerHTML = `<h3 class="sub">매수 근거</h3><dl class="kv">
+      <dt>티어</dt><dd>${r.tier}티어 · 시드의 ${(r.w * o.k * o.sc * 100).toFixed(1)}% (티어 ${(r.w * 100).toFixed(0)}% × 투입 ${(o.sc * 100).toFixed(0)}%${o.k !== 1 ? ' × ' + o.k : ''})</dd>
+      <dt>예산</dt><dd>${usd(r.B)} (시드 ${usd(o.seed, 0)})</dd>
+      <dt>지정가</dt><dd>전일 종가 ${pct(r.buy, 1)}${r.capped ? ' → 보유분 최저 익절가 아래로 제한' : ''} · 추가 LOC는 하단 ${usd(r.F)}까지</dd>
       <dt>체결되면</dt><dd>익절 체결가 ${pct(r.tpRate, 1)} LOC · 기한 ${r.expiry} (${wd(r.expiry)}) MOC</dd></dl>`;
-    if (r.ladder.length > 1) {
-      let c = 0;
-      h += `<details open><summary>추가 LOC ${r.ladder.length - 1}개 · 합계 최대 ${tot}주 · 하단 ${usd(r.F)}</summary>
-        <div class="tbl-wrap"><table class="ladder"><thead><tr><th>지정가 (이하)</th><th>수량</th><th>누적</th></tr></thead><tbody>${
-        r.ladder.map(x => `<tr><td>${usd(x.px)}</td><td>${x.qty}</td><td>${c += x.qty}</td></tr>`).join('')}</tbody></table></div></details>`;
-    }
-  } else h += `<p class="skip"><b>매수 없음</b> — ${o.reason}</p>`;
-  $('o-buy').innerHTML = h;
-  const warn = [];
-  if (o.order && !E.LIMIT_CAP[o.mode] && o.lots.some(l => l.tp <= o.order.L)) warn.push('중간 모드: 매수 지정가가 일부 보유분 익절가 이상입니다. 같은 종가에 사고팔 수 있어, 증권사에서 자전 주문으로 막히면 매수 수량을 매도 수량만큼 줄여 넣으세요.');
-  const age = (Date.parse(day) - Date.now()) / 864e5;
-  if (age < -1.5) warn.push(`시세가 오래됐습니다 (마지막 종가 ${last}). 자동 갱신이 멈췄는지 확인하세요.`);
-  $('o-warn').textContent = warn.join(' ');
+  } else $('o-buy').innerHTML = '';
+  $('o-sell').innerHTML = o.sells.length ? `<h3 class="sub">매도 근거</h3><p class="note" style="margin-top:0">보유분마다 익절가 이상이면 LOC로 팔고, 청산 기한일에는 MOC로 판다.</p>` : '';
 
   // 계좌 요약
   $('seed-hint').textContent = `새 주 첫 접속 때 현금 + 보유 매수원가(지금 ${usd(o.book, 0)})로 자동 고정`;

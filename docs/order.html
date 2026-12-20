@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>USD 중심주가 매매법 — 오늘 주문</title>
-<link rel="stylesheet" href="style.css?v=202612202153">
-<link rel="stylesheet" href="order.css?v=202612202153">
+<link rel="stylesheet" href="style.css?v=202612202154">
+<link rel="stylesheet" href="order.css?v=202612202154">
 </head>
 <body>
 <div class="viz-root">
@@ -15,23 +15,24 @@
 </nav>
 <header class="top">
   <div>
-    <h1 id="o-title">주문 계산 중…</h1>
+    <h1>USD 중심주가 매매 · 주문</h1>
     <p class="sub">USD 중심주가 + 추세 점수 · 최종안 (기한 30/3/4 · 계좌 낙폭 비례 · 주간 시드)</p>
   </div>
   <div class="asof" id="asof">데이터 불러오는 중…</div>
 </header>
 
-<section class="card">
-  <div class="card-head"><h2>모드와 추세</h2><span class="chip" id="o-mode"></span></div>
-  <dl class="kv" id="o-why"></dl>
-  <p class="note" id="o-preview"></p>
-</section>
-
-<section class="card order">
-  <div class="card-head"><h2 id="o-orders-h">주문</h2><button type="button" class="btn" id="copy">주문 복사</button></div>
-  <div id="o-sell"></div>
-  <div id="o-buy"></div>
-  <p class="note" id="o-warn"></p>
+<section class="card order-main">
+  <div class="card-head"><h2 id="o-orders-h">주문</h2><span class="chip" id="o-mode"></span></div>
+  <div id="o-lines"></div>
+  <p class="o-note" id="o-warn"></p>
+  <button type="button" class="btn primary wide" id="copy">주문 복사</button>
+  <details id="o-detail">
+    <summary>근거 보기</summary>
+    <dl class="kv" id="o-why"></dl>
+    <div id="o-buy"></div>
+    <div id="o-sell"></div>
+    <p class="note" id="o-preview"></p>
+  </details>
 </section>
 
 <section class="card">
@@ -85,6 +86,6 @@
 
 <footer>장 마감 후 시세가 자동 갱신됩니다. 주문 전 마지막 종가 날짜를 확인하세요. 투자 판단의 책임은 본인에게 있습니다.</footer>
 </div>
-<script type="module" src="order.js?v=202612202153"></script>
+<script type="module" src="order.js?v=202612202154"></script>
 </body>
 </html>

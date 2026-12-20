@@ -14,3 +14,23 @@ textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospa
 .asof a { color: var(--series-1); text-decoration: none; }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--text-primary); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 13px; transition: .2s; pointer-events: none; max-width: 90vw; z-index: 10; }
 .toast.on { opacity: 1; transform: translateX(-50%); }
+
+.order-main { border: 2px solid var(--series-1); }
+.order-main h2 { font-size: 20px; }
+.oline { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "tag qty px" "sub sub sub"; align-items: baseline; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+.oline:last-child { border-bottom: 0; }
+.otag { grid-area: tag; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 6px; color: #fff; white-space: nowrap; }
+.oline.buy .otag { background: var(--bad); }
+.oline.sell .otag { background: var(--series-1); }
+.oline.none .otag { background: var(--surface-2); color: var(--text-primary); }
+.oline.none { grid-template-areas: "tag sub sub"; }
+.oqty { grid-area: qty; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
+.opx { grid-area: px; font-size: 22px; font-weight: 700; text-align: right; white-space: nowrap; }
+.osub { grid-area: sub; font-size: 12px; color: var(--text-secondary); }
+.oline.none .osub { font-size: 14px; color: var(--text-primary); }
+.oextra { margin-top: 4px; }
+.oextra .oqty, .oextra .opx { font-size: 17px; }
+.o-note { font-size: 13px; color: var(--warn, #c98a00); margin: 8px 0; }
+.o-note:empty { display: none; }
+.btn.wide { width: 100%; padding: 11px; font-size: 15px; margin-top: 6px; }
+#o-detail .kv { margin-top: 8px; }
