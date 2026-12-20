@@ -11,7 +11,8 @@ USD(ProShares Ultra Semiconductors, 반도체 2배)를 QQQ 주간 중심주가 �
 | `docs/index.html` | 페이지 (GitHub Pages가 `docs/`를 서비스) |
 | `docs/engine.js` | 매매 엔진. 브라우저에서 계산한다 |
 | `docs/app.js`, `docs/style.css` | 화면 (차트는 cdnjs의 Chart.js 4) |
-| `docs/data/prices.csv` | 일별 종가 `date,usd,qqq` (2007-02-01~) |
+| `docs/data/prices.csv` | 일별 종가 `date,usd,qqq` (2007-02-01~, 실제 USD) |
+| `docs/data/prices_synth.csv` | 2001-07-13~2007-01-31 합성 USD + QQQ (원문서 엑셀). 페이지에서만 이어 붙여 쓴다 |
 | `backtest.py` | Python 기준 구현. `engine.js`와 결과가 같다 |
 | `scripts/check_parity.mjs` | JS·Python 결과 비교 (`node scripts/check_parity.mjs`) |
 | `scripts/mc_*.mjs`, `scripts/monte_carlo.mjs`, `scripts/rolling_windows.mjs` | 몬테카를로·구간 검증 (기한, 투입 비중, 시드 갱신 주기) |

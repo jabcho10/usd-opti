@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612192042';
+import * as E from './engine.js?v=202612200945';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -12,13 +12,15 @@ const store = {
 };
 
 let P, charts = {}, tickLen = 4;
+const SYN_START = '2001-08-01', REAL_START = '2007-02-01';
 
 async function main() {
-  const res = await fetch('data/prices.csv?v=' + Date.now());
-  P = E.parsePrices(await res.text());
+  // 2001-07 ~ 2007-01: 합성 USD (원문서 엑셀). 2007-02 이후: 실제 USD
+  const [syn, real] = await Promise.all(['data/prices_synth.csv', 'data/prices.csv'].map(f => fetch(f + '?v=' + Date.now()).then(r => r.text())));
+  P = E.parsePrices(syn.trim() + '\n' + real.trim().split(/\r?\n/).slice(1).join('\n'));
   P._wm = E.weeklyModes(P.dates, P.qqq);
-  $('asof').innerHTML = `마지막 종가 <b>${P.dates.at(-1)}</b> · USD $${P.usd.at(-1).toFixed(2)} · QQQ $${P.qqq.at(-1).toFixed(2)}`;
-  const first = '2007-03-01', lastD = P.dates.at(-1);
+  $('asof').innerHTML = `데이터 2001-07~ (2007-01까지 USD 합성) · 마지막 종가 <b>${P.dates.at(-1)}</b> · USD $${P.usd.at(-1).toFixed(2)} · QQQ $${P.qqq.at(-1).toFixed(2)}`;
+  const first = SYN_START, lastD = P.dates.at(-1);
   for (const id of ['start', 'end']) { $(id).min = first; $(id).max = lastD; }
   const applyPreset = v => {
     if (v === 'custom') return;
@@ -185,14 +187,14 @@ function renderYearly(fin, org, bh) {
   const mF = E.metrics(fin), mO = E.metrics(org), mB = E.metrics(bh);
   const tdR = x => `<td class="${sgn(x)}">${pct(x, 0)}</td>`;
   $('t-yr').innerHTML = `<table><thead><tr><th>연도</th><th>최종안</th><th>낙폭</th><th>이전안</th><th>낙폭</th><th>USD 보유</th><th>낙폭</th></tr></thead><tbody>${
-    a.map((y, i) => `<tr><td>${y.year}${part(y.year) ? '*' : ''}</td>${tdR(y.ret)}<td>${pctU(y.mdd, 0)}</td>${tdR(b[i].ret)}<td>${pctU(b[i].mdd, 0)}</td>${tdR(h[i].ret)}<td>${pctU(h[i].mdd, 0)}</td></tr>`).join('')
+    a.map((y, i) => `<tr><td>${y.year}${part(y.year) ? '*' : ''}${y.year < 2007 ? ' <span class="syn">합성</span>' : ''}</td>${tdR(y.ret)}<td>${pctU(y.mdd, 0)}</td>${tdR(b[i].ret)}<td>${pctU(b[i].mdd, 0)}</td>${tdR(h[i].ret)}<td>${pctU(h[i].mdd, 0)}</td></tr>`).join('')
   }<tr class="hl"><td>연평균 (CAGR) / 전체 MDD</td>${tdR(mF.cagr)}<td>${pctU(mF.mdd, 0)}</td>${tdR(mO.cagr)}<td>${pctU(mO.mdd, 0)}</td>${tdR(mB.cagr)}<td>${pctU(mB.mdd, 0)}</td></tr>
-  </tbody></table><p class="note">낙폭은 연중 최대 낙폭. * 표시는 기간이 1년이 안 되는 해 (${d0} ~ ${d1}). 이전안 = 50/10/5 · 전액 투입.</p>`;
+  </tbody></table><p class="note">낙폭은 연중 최대 낙폭. * 표시는 기간이 1년이 안 되는 해 (${d0} ~ ${d1}). 이전안 = 50/10/5 · 전액 투입.${d0 < REAL_START ? ' <b>2007-01 이전 USD는 합성값</b>이고, 이 시기는 중심주가 선이 가격보다 훨씬 아래라 내내 천장 모드다.' : ''}</p>`;
 }
 
 function cell(m) { return `${pctU(m.cagr)} / ${pctU(m.mdd)} <span style="color:var(--text-secondary)">(${m.calmar.toFixed(2)})</span>`; }
 function renderPeriods(s) {
-  const starts = [['2007-03 ~', '2007-03-01'], ['2010-01 ~', '2010-01-01'], ['2016-01 ~', '2016-01-01'], ['2020-01 ~', '2020-01-01']];
+  const starts = [['2001-08 ~ (합성 포함)', '2001-08-01'], ['2007-03 ~', '2007-03-01'], ['2010-01 ~', '2010-01-01'], ['2016-01 ~', '2016-01-01'], ['2020-01 ~', '2020-01-01']];
   $('t-period').innerHTML = `<table><thead><tr><th>구간</th><th>최종안</th><th>이전안</th><th>원안</th><th>USD 보유</th></tr></thead><tbody>${
     starts.map(([l, st]) => {
       const f = E.metrics(E.run(P, { ...s, start: st, end: null }));

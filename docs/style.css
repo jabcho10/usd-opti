@@ -141,3 +141,5 @@ table.mini td, table.mini th { white-space: normal; }
 .qpos { margin: 4px 0 12px; }
 .qpos .kpi .val { font-size: 20px; }
 .qpos .chip { font-size: 13px; }
+
+.syn { font-size: 10.5px; color: var(--text-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; margin-left: 4px; }
