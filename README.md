@@ -63,3 +63,7 @@ cd docs && python -m http.server 8000      # http://localhost:8000
 ## 배포 시 주의
 
 브라우저가 예전 스크립트를 캐시하지 않도록 `docs/index.html`의 `style.css?v=…`, `app.js?v=…`와 `docs/app.js`의 `engine.js?v=…`에 같은 버전 번호를 붙인다. 페이지 코드를 고칠 때마다 이 번호를 바꾼다.
+
+## 주문 페이지
+
+`docs/order.html` — 다음 거래일 주문 계산기 (최종안). 내 현금·보유 건을 이 기기 브라우저에 저장하고, 매도(LOC 익절·MOC 기한)와 매수(기본 + 추가 LOC)를 계산한다. `node scripts/check_parity.mjs` 기준 엔진(`nextOrder`)과 같은 예산·지정가를 낸다.

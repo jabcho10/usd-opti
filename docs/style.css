@@ -154,3 +154,5 @@ table.mini td, table.mini th { white-space: normal; }
 .yearsel.on { background: var(--series-1); border-color: var(--series-1); color: #fff; font-weight: 600; }
 
 h3.sub { font-size: 13px; font-weight: 600; color: var(--text-secondary); margin: 12px 0 6px; }
+
+.asof a.olink { color: var(--series-1); text-decoration: none; font-weight: 600; }

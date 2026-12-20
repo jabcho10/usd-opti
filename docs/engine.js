@@ -7,8 +7,8 @@ export const TIERS = {
   top:    { w: [.07, .11, .22, .22, .16, .11, .11], buy: [-.007, .02, .02, .02, .02, .02, .02],
             tp: [.008, .025, .025, .025, .025, .025, .025] },
 };
-const LIMIT_CAP = { bottom: true, middle: false, top: true };
-const NO_BUY_ON_MOC = { bottom: false, middle: false, top: true };
+export const LIMIT_CAP = { bottom: true, middle: false, top: true };
+export const NO_BUY_ON_MOC = { bottom: false, middle: false, top: true };
 
 export const VARIANTS = {
   // 최종안: 추세 점수 + 기한 30/3/4 + 계좌 낙폭 비례 투입 + 주간 시드 갱신 + 현금 RP 이자(과거 단기금리)
@@ -26,7 +26,7 @@ export const HIST_RATE = { 2007: .044, 2008: .014, 2009: .0015, 2010: .0014, 201
   2024: .0497, 2025: .041, 2026: .036 };
 
 export const FEE = 0.0005, SEC = 0.0000278, TICK = 0.9999;
-const EXTRA_RANGE = 0.8, EXTRA_DIV = 5, EXTRA_N = 50;
+export const EXTRA_RANGE = 0.8, EXTRA_DIV = 5, EXTRA_N = 50;
 export const MODE_KO = { bottom: '바닥', middle: '중간', top: '천장' };
 
 // ── 날짜 유틸 (UTC 기준 'YYYY-MM-DD') ──────────────────────────
