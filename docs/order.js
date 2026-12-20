@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612202159';
+import * as E from './engine.js?v=202612202204';
 
 // 최종안 설정
 const CFG = E.VARIANTS.final;
@@ -57,7 +57,6 @@ async function main() {
   $('b-date').addEventListener('input', () => { fillMt(); fillHint(); });
   $('b-close').addEventListener('input', fillHint);
   $('b-add').addEventListener('click', addLot);
-  $('copy').addEventListener('click', copyOrders);
   $('undo').addEventListener('click', undoLast);
   $('e-save').addEventListener('click', editSave);
   $('e-cancel').addEventListener('click', () => { $('editlot').hidden = true; });
@@ -133,18 +132,20 @@ function render() {
   const lines = [];
   for (const { l, moc } of o.sells) lines.push(moc
     ? { side: 'sell', tag: 'MOC 매도', qty: l.qty, px: '시장가(종가)', sub: `${l.d} ${E.MODE_KO[l.mode]} ${l.tier}티어 · 청산 기한` }
-    : { side: 'sell', tag: 'LOC 매도', qty: l.qty, px: `${usd(l.tp)} 이상`, sub: `${l.d} ${E.MODE_KO[l.mode]} ${l.tier}티어 · 익절` });
+    : { side: 'sell', tag: 'LOC 매도', qty: l.qty, cp: l.tp.toFixed(2), px: `${usd(l.tp)} <small>이상</small>`, sub: `${l.d} ${E.MODE_KO[l.mode]} ${l.tier}티어 · 익절` });
   if (o.order) {
     const r = o.order;
-    r.ladder.forEach((x, i) => lines.push({ side: 'buy', tag: 'LOC 매수', qty: x.qty, px: `${usd(x.px)} 이하`, sub: i ? '추가' : `${r.tier}티어 기본`, extra: i > 0 }));
+    r.ladder.forEach((x, i) => lines.push({ side: 'buy', tag: 'LOC 매수', qty: x.qty, cp: x.px.toFixed(2), px: `${usd(x.px)} <small>이하</small>`, sub: i ? '추가' : `${r.tier}티어 기본`, extra: i > 0 }));
   }
   const extras = lines.filter(x => x.extra).length;
-  const row = x => `<div class="oline ${x.side}"><span class="otag">${x.tag}</span><span class="oqty">${x.qty}주</span><span class="opx">${x.px}</span><span class="osub">${x.sub}</span></div>`;
+  const row = x => `<div class="oline ${x.side}"><span class="otag">${x.tag}</span><span class="oqty">${x.qty}주</span><span class="opx">${x.px}</span>${
+    x.cp ? `<button type="button" class="cpbtn" data-cp="${x.cp}" aria-label="가격 ${x.cp} 복사">복사</button>` : '<span class="cpbtn none"></span>'}<span class="osub">${x.sub}</span></div>`;
   let h = lines.filter(x => !x.extra).map(row).join('');
   if (extras) h += `<details class="oextra"><summary>추가 LOC 매수 ${extras}개 더 보기 (하단 ${usd(o.order.F)})</summary>${lines.filter(x => x.extra).map(row).join('')}</details>`;
   if (!o.order) h += `<div class="oline none"><span class="otag">매수 없음</span><span class="osub">${o.reason}</span></div>`;
   if (!lines.length && !o.order) h = `<div class="oline none"><span class="otag">주문 없음</span><span class="osub">${o.reason}</span></div>`;
   $('o-lines').innerHTML = h;
+  for (const b of $('o-lines').querySelectorAll('[data-cp]')) b.onclick = () => copyText(b.dataset.cp, b);
 
   // 근거: 매수
   if (o.order) {
@@ -302,13 +303,15 @@ function renderLog() {
 }
 
 // ── 주문 복사 ───────────────────────────────────────────────
-async function copyOrders() {
-  const o = ctx, L = [`[USD ${day}(${wd(day)}) 주문] ${E.MODE_KO[o.mode]} 모드 · 추세 ${o.s > 0 ? '+' : ''}${o.s}`];
-  for (const { l, moc } of o.sells) L.push(moc ? `매도 MOC ${l.qty}주 (${l.d} ${E.MODE_KO[l.mode]}${l.tier})` : `매도 LOC ${l.qty}주 @ ${l.tp.toFixed(2)} 이상`);
-  if (o.order) for (const x of o.order.ladder) L.push(`매수 LOC ${x.qty}주 @ ${x.px.toFixed(2)} 이하`);
-  else L.push(`매수 없음 — ${o.reason}`);
-  const t = L.join('\n');
-  try { await navigator.clipboard.writeText(t); toast('주문을 복사했습니다'); } catch { $('bak').value = t; toast('아래 백업 상자에 주문을 넣었습니다'); }
+async function copyText(t, btn) {
+  let ok = false;
+  try { await navigator.clipboard.writeText(t); ok = true; } catch {
+    // 클립보드 API가 막힌 브라우저: 임시 입력칸으로 복사
+    const ta = document.createElement('textarea'); ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select(); try { ok = document.execCommand('copy'); } catch { ok = false; } ta.remove();
+  }
+  if (ok) { toast(`${t} 복사됨`); if (btn) { btn.textContent = '✓'; btn.classList.add('done'); setTimeout(() => { btn.textContent = '복사'; btn.classList.remove('done'); }, 1500); } }
+  else toast('복사하지 못했습니다');
 }
 
 let tt;

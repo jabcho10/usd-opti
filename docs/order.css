@@ -17,15 +17,15 @@ textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospa
 
 .order-main { border: 2px solid var(--series-1); }
 .order-main h2 { font-size: 20px; }
-.oline { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "tag qty px" "sub sub sub"; align-items: baseline; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--grid); }
+.oline { display: grid; grid-template-columns: auto 1fr auto auto; grid-template-areas: "tag qty px cp" "sub sub sub sub"; align-items: baseline; gap: 2px 12px; padding: 12px 0; border-bottom: 1px solid var(--grid); }
 .oline:last-child { border-bottom: 0; }
 .otag { grid-area: tag; font-size: 13px; font-weight: 700; padding: 3px 9px; border-radius: 6px; color: #fff; white-space: nowrap; }
 .oline.buy .otag { background: var(--bad); }
 .oline.sell .otag { background: var(--series-1); }
 .oline.none .otag { background: var(--surface-2); color: var(--text-primary); }
-.oline.none { grid-template-areas: "tag sub sub"; }
-.oqty { grid-area: qty; font-size: 22px; font-weight: 700; letter-spacing: -0.01em; }
-.opx { grid-area: px; font-size: 22px; font-weight: 700; text-align: right; white-space: nowrap; }
+.oline.none { grid-template-areas: "tag sub sub sub"; }
+.oqty { grid-area: qty; white-space: nowrap; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+.opx { grid-area: px; font-size: 20px; font-weight: 700; text-align: right; white-space: nowrap; }
 .osub { grid-area: sub; font-size: 12px; color: var(--text-secondary); }
 .oline.none .osub { font-size: 14px; color: var(--text-primary); }
 .oextra { margin-top: 4px; }
@@ -42,3 +42,9 @@ textarea { width: 100%; box-sizing: border-box; font: 12px ui-monospace, monospa
 .loglist li span { color: var(--text-secondary); margin-right: 8px; font-variant-numeric: tabular-nums; }
 .btn:disabled { opacity: .5; cursor: default; }
 [hidden] { display: none !important; }
+
+.cpbtn { grid-area: cp; align-self: center; font: inherit; font-size: 13px; font-weight: 600; padding: 7px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); cursor: pointer; min-width: 48px; }
+.cpbtn.none { visibility: hidden; padding: 0; border: 0; min-width: 48px; }
+.cpbtn.done { background: var(--good); border-color: var(--good); color: #fff; }
+.opx small { font-size: 12px; font-weight: 500; color: var(--text-secondary); }
+.cpbtn { padding: 7px 9px; min-width: 44px; }
