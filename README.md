@@ -16,7 +16,7 @@ USD(ProShares Ultra Semiconductors, 반도체 2배)를 QQQ 주간 중심주가 �
 | `backtest.py` | Python 기준 구현. `engine.js`와 결과가 같다 |
 | `scripts/check_parity.mjs` | JS·Python 결과 비교 (`node scripts/check_parity.mjs`) |
 | `scripts/mc_*.mjs`, `scripts/monte_carlo.mjs`, `scripts/rolling_windows.mjs` | 몬테카를로·구간 검증 (기한, 투입 비중, 시드 갱신 주기) |
-| `scripts/update_prices.py` | 새 거래일 종가를 Yahoo에서 받아 이어 붙인다 |
+| `scripts/update_prices.py` | 새 거래일 종가를 여러 출처(Yahoo·Nasdaq·yfinance·Stooq·Tiingo)에서 받아 맞춰 본 뒤 이어 붙인다. 한국 시간 05시~17시 50분 사이 20~30분마다 시도, 17시 50분에도 없으면 실패 알림 |
 | `scripts/build_qqq.py`, `scripts/qqq_dividends.csv` | QQQ 열을 원문서 기준으로 만든 방법 (한 번만 씀) |
 | `.github/workflows/update-prices.yml` | 평일 장 마감 뒤 시세 자동 갱신 |
 

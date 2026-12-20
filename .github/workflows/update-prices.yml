@@ -1,10 +1,13 @@
 name: 시세 갱신
 
+# 미국 장 마감(한국 시간 새벽 5~6시) 뒤부터 오후 6시(09:00 UTC)까지 여러 번 시도한다.
+# 이미 최신이면 바로 끝난다. 출처는 Yahoo → Nasdaq → yfinance → Stooq → Tiingo(토큰 있을 때) 순.
+# 오후 5시 50분(08:50 UTC) 시도에서도 직전 거래일 종가가 없으면 실패로 끝나 GitHub 알림이 온다.
 on:
   schedule:
-    # 미국 장 마감(20~21시 UTC) 뒤, 붐비는 정각을 피해 몇 번 시도한다
-    - cron: '17,47 21-23 * * 1-5'
-    - cron: '17 1-9/2 * * 2-6'
+    - cron: '7,27,47 20-23 * * 1-5'   # 마감 직후 20분 간격 (한국 05:07~08:47)
+    - cron: '17,47 0-8 * * 2-6'       # 이후 30분 간격 (한국 09:17~17:47)
+    - cron: '50 8 * * 2-6'            # 마지막 확인 (한국 17:50) — 없으면 실패
   workflow_dispatch:
 
 permissions:
@@ -17,13 +20,17 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: pip install yfinance
-      - run: python scripts/update_prices.py
+      - run: pip install -q yfinance || echo "yfinance 설치 실패 — 다른 출처로 진행"
+      - name: 종가 받기
+        env:
+          TIINGO_TOKEN: ${{ secrets.TIINGO_TOKEN }}
+        run: python scripts/update_prices.py ${{ github.event.schedule == '50 8 * * 2-6' && '--must' || '' }}
       - name: 변경 시 커밋
         run: |
           if git diff --quiet docs/data/prices.csv; then echo "변경 없음"; exit 0; fi
@@ -31,5 +38,5 @@ jobs:
           git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
           git add docs/data/prices.csv
           git commit -m "시세 갱신 $(tail -1 docs/data/prices.csv | cut -d, -f1)"
-          git pull --rebase origin main || true
-          git push
+          for i in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 5; done
+          exit 1
