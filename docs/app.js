@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612202204';
+import * as E from './engine.js?v=202612202259';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -177,25 +177,36 @@ function renderDD(fin, org) {
 }
 
 function renderYearly(fin, org, bh) {
-  const a = E.yearly(fin), b = E.yearly(org), h = E.yearly(bh);
-  const c1 = css('--series-1'), c2 = css('--series-2'), c3 = css('--series-3');
   const d0 = fin.equity[0].d, d1 = fin.equity.at(-1).d;
-  const part = y => (d0.slice(0, 4) == y && d0.slice(5) > '01-07') || (d1.slice(0, 4) == y && d1.slice(5) < '12-24');
+  // 한 해 안의 기간이면 월별, 아니면 연도별
+  const byMonth = d0.slice(0, 4) === d1.slice(0, 4);
+  const f = byMonth ? E.monthly : E.yearly;
+  const a = f(fin), b = f(org), h = f(bh);
+  const lab = p => byMonth ? `${+p.month.slice(5)}월` : String(p.year);
+  const c1 = css('--series-1'), c2 = css('--series-2'), c3 = css('--series-3');
+  const part = p => byMonth
+    ? (d0.slice(0, 7) === p.month && d0.slice(8) > '07') || (d1.slice(0, 7) === p.month && d1.slice(8) < '24')
+    : (d0.slice(0, 4) == p.year && d0.slice(5) > '01-07') || (d1.slice(0, 4) == p.year && d1.slice(5) < '12-24');
+  $('yr-title').textContent = byMonth ? `${d0.slice(0, 4)}년 월별 수익률` : '연도별 수익률';
   $('yr-sub').textContent = `${d0} ~ ${d1}`;
   legend('leg-yr', [['최종안', c1], ['이전안', c2], ['USD 보유', c3]]);
   const o = baseOpts({ ticks: { color: css('--text-secondary'), callback: v => v + '%' } });
   o.scales.x.ticks.callback = function (v) { return this.getLabelForValue(v); };
-  o.plugins.tooltip.callbacks = { label: c => ` ${c.dataset.label}  ${pct(c.parsed.y / 100, 0)}` };
+  o.plugins.tooltip.callbacks = { label: c => ` ${c.dataset.label}  ${pct(c.parsed.y / 100, byMonth ? 1 : 0)}` };
   const ds = (l, ys, c) => ({ label: l, data: ys.map(y => y.ret * 100), backgroundColor: c, borderRadius: 4, borderSkipped: 'start',
                               categoryPercentage: 0.8, barPercentage: 0.9 });
-  draw('c-yr', { type: 'bar', data: { labels: a.map(y => y.year + (part(y.year) ? '*' : '')),
+  draw('c-yr', { type: 'bar', data: { labels: a.map(p => lab(p) + (part(p) ? '*' : '')),
     datasets: [ds('최종안', a, c1), ds('이전안', b, c2), ds('USD 보유', h, c3)] }, options: o });
   const mF = E.metrics(fin), mO = E.metrics(org), mB = E.metrics(bh);
-  const tdR = x => `<td class="${sgn(x)}">${pct(x, 0)}</td>`;
-  $('t-yr').innerHTML = `<table><thead><tr><th>연도</th><th>최종안</th><th>낙폭</th><th>이전안</th><th>낙폭</th><th>USD 보유</th><th>낙폭</th></tr></thead><tbody>${
-    a.map((y, i) => `<tr><td>${y.year}${part(y.year) ? '*' : ''}${y.year < 2007 ? ' <span class="syn">합성</span>' : ''}</td>${tdR(y.ret)}<td>${pctU(y.mdd, 0)}</td>${tdR(b[i].ret)}<td>${pctU(b[i].mdd, 0)}</td>${tdR(h[i].ret)}<td>${pctU(h[i].mdd, 0)}</td></tr>`).join('')
-  }<tr class="hl"><td>연평균 (CAGR) / 전체 MDD</td>${tdR(mF.cagr)}<td>${pctU(mF.mdd, 0)}</td>${tdR(mO.cagr)}<td>${pctU(mO.mdd, 0)}</td>${tdR(mB.cagr)}<td>${pctU(mB.mdd, 0)}</td></tr>
-  </tbody></table><p class="note">낙폭은 연중 최대 낙폭. * 표시는 기간이 1년이 안 되는 해 (${d0} ~ ${d1}). 이전안 = 50/10/5 · 전액 투입.${d0 < REAL_START ? ' <b>2007-01 이전 USD는 합성값</b>이고, 이 시기는 중심주가 선이 가격보다 훨씬 아래라 내내 천장 모드다.' : ''}</p>`;
+  const dg = byMonth ? 1 : 0;
+  const tdR = x => `<td class="${sgn(x)}">${pct(x, dg)}</td>`;
+  const tot = byMonth
+    ? `<tr class="hl"><td>기간 전체</td>${tdR(fin.equity.at(-1).eq / fin.capital - 1)}<td>${pctU(mF.mdd, dg)}</td>${tdR(org.equity.at(-1).eq / org.capital - 1)}<td>${pctU(mO.mdd, dg)}</td>${tdR(bh.equity.at(-1).eq / bh.capital - 1)}<td>${pctU(mB.mdd, dg)}</td></tr>`
+    : `<tr class="hl"><td>연평균 (CAGR) / 전체 MDD</td>${tdR(mF.cagr)}<td>${pctU(mF.mdd, 0)}</td>${tdR(mO.cagr)}<td>${pctU(mO.mdd, 0)}</td>${tdR(mB.cagr)}<td>${pctU(mB.mdd, 0)}</td></tr>`;
+  $('t-yr').innerHTML = `<table><thead><tr><th>${byMonth ? '월' : '연도'}</th><th>최종안</th><th>낙폭</th><th>이전안</th><th>낙폭</th><th>USD 보유</th><th>낙폭</th></tr></thead><tbody>${
+    a.map((p, i) => `<tr><td>${lab(p)}${part(p) ? '*' : ''}${!byMonth && p.year < 2007 ? ' <span class="syn">합성</span>' : ''}</td>${tdR(p.ret)}<td>${pctU(p.mdd, dg)}</td>${tdR(b[i].ret)}<td>${pctU(b[i].mdd, dg)}</td>${tdR(h[i].ret)}<td>${pctU(h[i].mdd, dg)}</td></tr>`).join('')
+  }${tot}
+  </tbody></table><p class="note">낙폭은 ${byMonth ? '그달 안의' : '연중'} 최대 낙폭. * 표시는 기간이 ${byMonth ? '한 달' : '1년'}이 안 되는 ${byMonth ? '달' : '해'} (${d0} ~ ${d1}). 이전안 = 50/10/5 · 전액 투입.${d0 < REAL_START ? ' <b>2007-01 이전 USD는 합성값</b>이고, 이 시기는 중심주가 선이 가격보다 훨씬 아래라 내내 천장 모드다.' : ''}</p>`;
 }
 
 function cell(m) { return `${pctU(m.cagr)} / ${pctU(m.mdd)} <span style="color:var(--text-secondary)">(${m.calmar.toFixed(2)})</span>`; }

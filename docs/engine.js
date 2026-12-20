@@ -167,14 +167,17 @@ export function metrics(res) {
   return { final: last, cagr, mdd, mddD, calmar: mdd < 0 ? cagr / -mdd : null, trades: res.trades.length, years: yrs, curDD: cur, curPeakD };
 }
 
-export function yearly(res) {
+export function yearly(res) { return periodReturns(res, d => d.slice(0, 4)).map(p => ({ ...p, year: +p.key })); }
+export function monthly(res) { return periodReturns(res, d => d.slice(0, 7)).map(p => ({ ...p, month: p.key })); }
+// 기간(연·월)별 수익률과 기간 안 최대 낙폭 (낙폭은 기간 시작 직전 값을 기준점에 포함)
+function periodReturns(res, keyOf) {
   const by = new Map();
-  for (const e of res.equity) { const y = e.d.slice(0, 4); if (!by.has(y)) by.set(y, []); by.get(y).push(e.eq); }
+  for (const e of res.equity) { const k = keyOf(e.d); if (!by.has(k)) by.set(k, []); by.get(k).push(e.eq); }
   let prev = res.capital; const out = [];
-  for (const [y, v] of by) {
+  for (const [key, v] of by) {
     let peak = prev, mdd = 0;
     for (const x of v) { peak = Math.max(peak, x); mdd = Math.min(mdd, x / peak - 1); }
-    out.push({ year: +y, ret: v[v.length - 1] / prev - 1, mdd, partial: false });
+    out.push({ key, ret: v[v.length - 1] / prev - 1, mdd, partial: false });
     prev = v[v.length - 1];
   }
   return out;
