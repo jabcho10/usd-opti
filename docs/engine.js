@@ -79,7 +79,7 @@ export function multiplier(mode, s, trend) {
 export function run(P, opt = {}) {
   const V = VARIANTS[opt.variant || 'final'];
   const { start = '2007-03-01', end = null, days = {}, capital = 10000, fee = FEE, firstWeekTop = true,
-          scale = V.scale, cashRate = V.cashRate, seedEvery = V.seedEvery, scaleRule = null, slip = 0 } = opt;
+          scale = V.scale, cashRate = V.cashRate, seedEvery = V.seedEvery, scaleRule = null, slip = 0, kFn = null } = opt;
   let peakEq = capital, lastEq = capital;
   const periodKey = d => seedEvery === 'W' ? weekKey(d) : seedEvery === 'M' ? d.slice(0, 7) : seedEvery === 'Q' ? d.slice(0, 4) + 'Q' + Math.ceil(+d.slice(5, 7) / 3) : seedEvery === 'Y' ? d.slice(0, 4) : d;
   let orderSeed = capital;
@@ -102,7 +102,8 @@ export function run(P, opt = {}) {
     // 주문 (전일 마감 기준)
     let order = null;
     const s = t >= 8 ? trendScore(usd, t) : 0;
-    const k = multiplier(mode, s, cfg.trend);
+    // kFn(usd, t, mode): 추세 배수를 바꿔 보는 검증용 (기본은 명세의 점수·배수표)
+    const k = kFn ? (t >= 25 ? kFn(usd, t, mode) : 1) : multiplier(mode, s, cfg.trend);
     if (lots.length < 7 && k > 0) {
       const tier = lots.length + 1, p = TIERS[mode];
       const sc = scaleRule ? scaleRule({ mode, t, usd, eq: lastEq, peak: peakEq, s }) : scale === 'dd' ? ddScale(lastEq / peakEq - 1) : scale;
