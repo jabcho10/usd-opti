@@ -28,11 +28,11 @@ const q = (a, p) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(
 const out = [];
 for (let k = 0; k < N; k++) {
   const P = path();
-  out.push({ f: E.metrics(E.run(P, { variant: 'final' })), p: E.metrics(E.run(P, { variant: 'prev' })), o: E.metrics(E.run(P, { variant: 'original' })), h: E.metrics(E.buyHold(P, '2007-03-01')) });
+  out.push({ f: E.metrics(E.run(P, { variant: 'final' })), t: E.metrics(E.run(P, { variant: 'trend' })), p: E.metrics(E.run(P, { variant: 'prev' })), o: E.metrics(E.run(P, { variant: 'original' })), h: E.metrics(E.buyHold(P, '2007-03-01')) });
 }
 const row = (lab, xs) => console.log(lab.padEnd(14), [.05, .25, .5, .75, .95].map(p => (q(xs, p) * 100).toFixed(1).padStart(7)).join(''));
 console.log(`USD 국면 조건부 부트스트랩 ${N}경로, 블록 ${BLOCK}일\n                   5%    25%    50%    75%    95%`);
-for (const [k, l] of [['f', '최종안'], ['p', '이전안'], ['o', '원안'], ['h', 'USD보유']]) { row(l + ' CAGR', out.map(x => x[k].cagr)); row(l + ' MDD', out.map(x => x[k].mdd)); }
+for (const [k, l] of [['f', '최종안'], ['t', '추세판'], ['p', '이전안'], ['o', '원안'], ['h', 'USD보유']]) { row(l + ' CAGR', out.map(x => x[k].cagr)); row(l + ' MDD', out.map(x => x[k].mdd)); }
 row('최종안 Calmar', out.map(x => x.f.calmar / 100)); row('원안 Calmar', out.map(x => x.o.calmar / 100));
 const fr = f => (out.filter(f).length / N * 100).toFixed(1) + '%';
 console.log('최종안이 덜 빠짐:', fr(x => x.f.mdd > x.o.mdd), '| Calmar 우위:', fr(x => x.f.calmar > x.o.calmar), '| CAGR 우위:', fr(x => x.f.cagr > x.o.cagr), '| 보유보다 CAGR 높음:', fr(x => x.f.cagr > x.h.cagr));

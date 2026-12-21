@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>USD 중심주가 + 추세 점수 매매법 — 백테스트</title>
-<link rel="stylesheet" href="style.css?v=202612202259">
+<title>USD 중심주가 매매법 — 백테스트</title>
+<link rel="stylesheet" href="style.css?v=202612220606">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -15,7 +15,7 @@
 </nav>
 <header class="top">
   <div>
-    <h1>USD 중심주가 + 단기 추세 점수 매매법</h1>
+    <h1>USD 중심주가 매매법</h1>
     <p class="sub">ProShares Ultra Semiconductors(USD, 반도체 2배) · QQQ 주간 중심주가로 모드 판단 · 종가(LOC/MOC) 매매</p>
   </div>
   <div class="asof" id="asof">데이터 불러오는 중…</div>
@@ -57,7 +57,7 @@
     <select id="topdays"><option value="4">4거래일</option><option value="3">3거래일</option><option value="5">5거래일</option></select>
   </label>
   <label>투입 비중
-    <select id="scale"><option value="dd">계좌 낙폭 비례</option><option value="0.7">고정 70%</option><option value="0.85">고정 85%</option><option value="1">고정 100%</option></select>
+    <select id="scale"><option value="dd">계좌 낙폭 비례 × 0.9</option><option value="0.7">고정 70%</option><option value="0.85">고정 85%</option><option value="1">고정 100%</option></select>
   </label>
   <label>현금 이자
     <select id="cashrate"><option value="hist">과거 단기금리</option><option value="0">0%</option><option value="0.03">연 3%</option></select>
@@ -137,8 +137,8 @@
   <div class="tbl-wrap"><table>
     <thead><tr><th></th><th>실제</th><th>경로 중앙값</th><th>MDD 하위 5%</th></tr></thead>
     <tbody>
-      <tr class="hl"><td>최종안 (30/3/4 · 낙폭 비례)</td><td>34.6% / −24.5%</td><td>25.1% / −36.5%</td><td>−49.3%</td></tr>
-      <tr><td>30/3/4 · 고정 70%</td><td>26.3% / −18.8%</td><td>21.3% / −32.7%</td><td>−46.3%</td></tr>
+      <tr class="hl"><td>최종안 (추세 점수 없음 · 30/3/4 · 낙폭 비례 × 0.9)</td><td>36.1% / −28.1%</td><td>24.9% / −35.0%</td><td>−45.7%</td></tr>
+      <tr><td>추세판 (직전 최종안 · 추세 점수 · 낙폭 비례 × 1.0)</td><td>34.6% / −24.5%</td><td>25.3% / −36.7%</td><td>−49.7%</td></tr>
       <tr><td>이전안 (50/10/5 · 100%)</td><td>39.7% / −29.1%</td><td>29.6% / −53.1%</td><td>−74.2%</td></tr>
       <tr><td>원안 (50/50/7 · 100%)</td><td>40.0% / −53.8%</td><td>30.5% / −63.7%</td><td>−82.7%</td></tr>
       <tr><td>USD 보유</td><td>24.1% / −88.7%</td><td>24.6% / −88.6%</td><td>−98.7%</td></tr>
@@ -153,12 +153,8 @@
       <h3>장기: QQQ 중심주가 모드</h3>
       <p>중심주가 = 100.31 × 1.0132<sup>x</sup>, x = (연도 − 2016) × 12 + (월 − 1). 이격도 = 주간 마지막 거래일 QQQ 종가 ÷ 중심주가 − 1.
       직전 완료 주 이격도가 <b>5% 미만 바닥</b>, <b>5~15% 중간</b>, <b>15% 초과 천장</b>. 모드는 한 주 내내 유지.</p>
-      <h3>단기: 추세 점수 S</h3>
-      <p>전일까지 최근 4거래일 종가를 각각 4거래일 전 종가와 비교해 상승 +1, 하락 −1을 더한다 (−4 ~ +4).</p>
-      <table class="mini"><thead><tr><th>S</th><th>바닥</th><th>중간·천장</th></tr></thead>
-        <tbody><tr><td>+4, +2, 0</td><td>1.0</td><td>1.0</td></tr>
-        <tr><td>−2</td><td>1.0</td><td>매수 안 함</td></tr>
-        <tr><td>−4</td><td>매수 안 함</td><td>1.5배</td></tr></tbody></table>
+      <h3>추세 점수는 뺐다 (2026-12-22)</h3>
+      <p>단기 추세 점수(최근 4일 부호 합으로 쉬거나 1.5배)는 같은 빈도로 무작위로 쉬는 가짜 필터와 성과가 구분되지 않았다. 낙폭을 줄인 효과는 "덜 사는 것"에서 나왔으므로, 필터를 빼고 투입 비중을 0.9배로 낮췄다. 몬테카를로 기대치는 비슷하고(CAGR 25%) 최악 5% 낙폭은 −49.7%에서 −45.7%로 나아졌다. 2008년 실제 낙폭은 −20%에서 −28%로 커졌다.</p>
     </div>
     <div>
       <h3>모드·티어별 파라미터</h3>
@@ -171,8 +167,8 @@
         </tbody></table>
       <ul>
         <li>티어 = 전일 미청산 건수 + 1 (7건이면 매수 없음), 하루 신규 1건</li>
-        <li>예산 = MIN(시드 × 투입 비중 × 티어 비중 × 배수, 전일 현금). 지정가 = 전일 종가 × (1 + 매수목표)</li>
-        <li>투입 비중 = MAX(40%, 100% − 2 × 계좌 낙폭). 전고점 100%, −10% 80%, −20% 60%, −30% 이하 40%</li>
+        <li>예산 = MIN(시드 × 투입 비중 × 티어 비중, 전일 현금). 지정가 = 전일 종가 × (1 + 매수목표)</li>
+        <li>투입 비중 = 0.9 × MAX(40%, 100% − 2 × 계좌 낙폭). 전고점 90%, −10% 72%, −20% 54%, −30% 이하 36%</li>
         <li>바닥·천장은 지정가를 보유분 최저 익절가 −$0.01 아래로 제한. 천장은 청산 기한일 매수 금지</li>
         <li>추가 주문: 지정가 −20%까지 5분할 기준 수량 증가 (7티어는 기본 수량만)</li>
         <li>매수 다음 날부터 종가 ≥ 익절가면 LOC 매도, 기한일엔 MOC 청산. 손절 없음</li>
@@ -188,7 +184,7 @@
     <li><b>2001-07~2007-01 USD는 실제 상장 전이라 합성값</b>(합성 SOXL 일간 수익률에서 역산, 2차 합성이라 오차가 있다). 이 구간은 중심주가 선이 가격보다 47~291% 아래라 내내 천장 모드다 — 선이 맞지 않는 국면의 예로 본다. 표시 * = 합성 구간.</li>
       <li>2016년 이전은 중심주가 공식을 거꾸로 늘인 구간이라 QQQ 배당 조정 방식에 따라 모드가 달라진다. 이 페이지의 QQQ는 원문서 데이터와 같은 기준(2016-03 이전은 고정 비율 연결, 2025-06 이후 무조정 종가)으로 다시 만든 값이다.</li>
     <li>USD 수정주가가 2010년대 $1 미만이라 센트 반올림과 −$0.01 제한을 비율(×0.9999)로 대신했다. 실전 주문은 센트 단위로 한다.</li>
-    <li>기한·비중을 같은 데이터로 골랐다. 기대치는 몬테카를로 중앙값(CAGR 약 25%, MDD 약 −37%)으로 보고, 최악 −50% 안팎을 대비한다. 슬리피지·환전 비용은 넣지 않았다.</li>
+    <li>기한·비중을 같은 데이터로 골랐다. 기대치는 몬테카를로 중앙값(CAGR 약 25%, MDD 약 −35%)으로 보고, 최악 −46% 안팎을 대비한다. 슬리피지·환전 비용은 넣지 않았다.</li>
     <li>중심주가 공식이 앞으로도 QQQ에 맞는다는 가정은 검증할 수 없다. 이격도가 몇 달씩 5~15% 밖에만 머물면 다시 볼 신호다.</li>
     <li>현금 이자는 연평균 미국 3개월 국채 금리 근사치(2025~2026 추정)를 쓴다.</li>
     <li>USD에서만 검증했다. 백테스트 결과는 미래 수익을 보장하지 않으며, 투자 판단과 책임은 본인에게 있다.</li>
@@ -197,6 +193,6 @@
 
 <footer>백테스트 전용 페이지 (주문 계산은 별도). 계산은 이 브라우저에서 <code>engine.js</code>로 한다 (Python 기준 구현 <code>backtest.py</code>와 결과 일치). 시세는 평일 GitHub Actions가 갱신.</footer>
 </div>
-<script type="module" src="app.js?v=202612202259"></script>
+<script type="module" src="app.js?v=202612220606"></script>
 </body>
 </html>

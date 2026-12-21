@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612202259';
+import * as E from './engine.js?v=202612220606';
 
 const $ = id => document.getElementById(id);
 const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
@@ -69,7 +69,7 @@ let last; // 최근 계산 결과 (내 주문 계산용)
 function render() {
   const s = settings();
   const fin = E.run(P, { variant: 'final', ...s });
-  const org = E.run(P, { variant: 'prev', start: s.start, end: s.end, fee: s.fee });
+  const org = E.run(P, { variant: 'trend', start: s.start, end: s.end, fee: s.fee });
   const bh = E.buyHold(P, s.start, 10000, s.end);
   const mF = E.metrics(fin), mO = E.metrics(org), mB = E.metrics(bh);
   last = { fin, s };
@@ -91,9 +91,9 @@ function render() {
 function renderKpis(fin, m, mO, mB) {
   const n = fin.trades.length + fin.buys.length;
   const tiles = [
-    ['CAGR', pctU(m.cagr), `이전안 ${pctU(mO.cagr)} · 보유 ${pctU(mB.cagr)}`],
-    ['최대 낙폭', pctU(m.mdd), `${m.mddD} · 이전안 ${pctU(mO.mdd)}`],
-    ['Calmar', m.calmar.toFixed(2), `이전안 ${mO.calmar.toFixed(2)} · 보유 ${mB.calmar.toFixed(2)}`],
+    ['CAGR', pctU(m.cagr), `추세판 ${pctU(mO.cagr)} · 보유 ${pctU(mB.cagr)}`],
+    ['최대 낙폭', pctU(m.mdd), `${m.mddD} · 추세판 ${pctU(mO.mdd)}`],
+    ['Calmar', m.calmar.toFixed(2), `추세판 ${mO.calmar.toFixed(2)} · 보유 ${mB.calmar.toFixed(2)}`],
     ['최종 자산', usd(m.final), `원금 ${usd(fin.capital)} · ${m.years.toFixed(1)}년`],
     [last.s.end ? '종료일 낙폭' : '현재 낙폭', pctU(m.curDD), `전고점 ${m.curPeakD}`],
     ['연평균 체결', (n / m.years).toFixed(0) + '회', `매수 ${fin.buys.length} · 청산 ${fin.trades.length}`],
@@ -149,13 +149,13 @@ function renderEquity(fin, org, bh) {
   const idx = weeklyIdx(fin.equity);
   const lab = idx.map(i => fin.equity[i].d);
   const c1 = css('--series-1'), c2 = css('--series-2'), c3 = css('--series-3');
-  legend('leg-eq', [['최종안', c1], ['이전안', c2], ['USD 보유', c3]]);
+  legend('leg-eq', [['최종안', c1], ['추세판', c2], ['USD 보유', c3]]);
   const o = baseOpts({ type: 'logarithmic', ticks: { color: css('--text-secondary'), callback: v => {
     const f = v / Math.pow(10, Math.floor(Math.log10(v) + 1e-9)); return [1, 2, 5].some(x => Math.abs(f - x) < 1e-6) ? usd(v) : ''; } } });
   o.plugins.tooltip.callbacks = { label: c => ` ${c.dataset.label}  ${usd(c.parsed.y)}` };
   draw('c-eq', { type: 'line', data: { labels: lab, datasets: [
     line('최종안', idx.map(i => fin.equity[i].eq), c1),
-    line('이전안', idx.map(i => org.equity[i].eq), c2, { borderWidth: 1.5 }),
+    line('추세판', idx.map(i => org.equity[i].eq), c2, { borderWidth: 1.5 }),
     line('USD 보유', idx.map(i => bh.equity[i].eq), c3, { borderWidth: 1.5 }),
   ] }, options: o });
 }
@@ -167,12 +167,12 @@ function renderDD(fin, org) {
   // 주 단위로 줄일 때 주중 최저점을 살린다
   const wmin = s => { const out = []; let p = 0; for (const i of idx) { out.push(Math.min(...s.slice(p, i + 1)) * 100); p = i + 1; } return out; };
   const c1 = css('--series-1'), c2 = css('--series-2');
-  legend('leg-dd', [['최종안', c1], ['이전안', c2]]);
+  legend('leg-dd', [['최종안', c1], ['추세판', c2]]);
   const o = baseOpts({ max: 0, ticks: { color: css('--text-secondary'), callback: v => v + '%' } });
   o.plugins.tooltip.callbacks = { label: c => ` ${c.dataset.label}  ${c.parsed.y.toFixed(1)}%` };
   draw('c-dd', { type: 'line', data: { labels: lab, datasets: [
     line('최종안', wmin(a), c1, { fill: { target: 'origin', above: 'transparent', below: c1 + '22' } }),
-    line('이전안', wmin(b), c2, { borderWidth: 1.5 }),
+    line('추세판', wmin(b), c2, { borderWidth: 1.5 }),
   ] }, options: o });
 }
 
@@ -189,24 +189,24 @@ function renderYearly(fin, org, bh) {
     : (d0.slice(0, 4) == p.year && d0.slice(5) > '01-07') || (d1.slice(0, 4) == p.year && d1.slice(5) < '12-24');
   $('yr-title').textContent = byMonth ? `${d0.slice(0, 4)}년 월별 수익률` : '연도별 수익률';
   $('yr-sub').textContent = `${d0} ~ ${d1}`;
-  legend('leg-yr', [['최종안', c1], ['이전안', c2], ['USD 보유', c3]]);
+  legend('leg-yr', [['최종안', c1], ['추세판', c2], ['USD 보유', c3]]);
   const o = baseOpts({ ticks: { color: css('--text-secondary'), callback: v => v + '%' } });
   o.scales.x.ticks.callback = function (v) { return this.getLabelForValue(v); };
   o.plugins.tooltip.callbacks = { label: c => ` ${c.dataset.label}  ${pct(c.parsed.y / 100, byMonth ? 1 : 0)}` };
   const ds = (l, ys, c) => ({ label: l, data: ys.map(y => y.ret * 100), backgroundColor: c, borderRadius: 4, borderSkipped: 'start',
                               categoryPercentage: 0.8, barPercentage: 0.9 });
   draw('c-yr', { type: 'bar', data: { labels: a.map(p => lab(p) + (part(p) ? '*' : '')),
-    datasets: [ds('최종안', a, c1), ds('이전안', b, c2), ds('USD 보유', h, c3)] }, options: o });
+    datasets: [ds('최종안', a, c1), ds('추세판', b, c2), ds('USD 보유', h, c3)] }, options: o });
   const mF = E.metrics(fin), mO = E.metrics(org), mB = E.metrics(bh);
   const dg = byMonth ? 1 : 0;
   const tdR = x => `<td class="${sgn(x)}">${pct(x, dg)}</td>`;
   const tot = byMonth
     ? `<tr class="hl"><td>기간 전체</td>${tdR(fin.equity.at(-1).eq / fin.capital - 1)}<td>${pctU(mF.mdd, dg)}</td>${tdR(org.equity.at(-1).eq / org.capital - 1)}<td>${pctU(mO.mdd, dg)}</td>${tdR(bh.equity.at(-1).eq / bh.capital - 1)}<td>${pctU(mB.mdd, dg)}</td></tr>`
     : `<tr class="hl"><td>연평균 (CAGR) / 전체 MDD</td>${tdR(mF.cagr)}<td>${pctU(mF.mdd, 0)}</td>${tdR(mO.cagr)}<td>${pctU(mO.mdd, 0)}</td>${tdR(mB.cagr)}<td>${pctU(mB.mdd, 0)}</td></tr>`;
-  $('t-yr').innerHTML = `<table><thead><tr><th>${byMonth ? '월' : '연도'}</th><th>최종안</th><th>낙폭</th><th>이전안</th><th>낙폭</th><th>USD 보유</th><th>낙폭</th></tr></thead><tbody>${
+  $('t-yr').innerHTML = `<table><thead><tr><th>${byMonth ? '월' : '연도'}</th><th>최종안</th><th>낙폭</th><th>추세판</th><th>낙폭</th><th>USD 보유</th><th>낙폭</th></tr></thead><tbody>${
     a.map((p, i) => `<tr><td>${lab(p)}${part(p) ? '*' : ''}${!byMonth && p.year < 2007 ? ' <span class="syn">합성</span>' : ''}</td>${tdR(p.ret)}<td>${pctU(p.mdd, dg)}</td>${tdR(b[i].ret)}<td>${pctU(b[i].mdd, dg)}</td>${tdR(h[i].ret)}<td>${pctU(h[i].mdd, dg)}</td></tr>`).join('')
   }${tot}
-  </tbody></table><p class="note">낙폭은 ${byMonth ? '그달 안의' : '연중'} 최대 낙폭. * 표시는 기간이 ${byMonth ? '한 달' : '1년'}이 안 되는 ${byMonth ? '달' : '해'} (${d0} ~ ${d1}). 이전안 = 50/10/5 · 전액 투입.${d0 < REAL_START ? ' <b>2007-01 이전 USD는 합성값</b>이고, 이 시기는 중심주가 선이 가격보다 훨씬 아래라 내내 천장 모드다.' : ''}</p>`;
+  </tbody></table><p class="note">낙폭은 ${byMonth ? '그달 안의' : '연중'} 최대 낙폭. * 표시는 기간이 ${byMonth ? '한 달' : '1년'}이 안 되는 ${byMonth ? '달' : '해'} (${d0} ~ ${d1}). 추세판 = 직전 최종안 (추세 점수 + 낙폭 비례 × 1.0).${d0 < REAL_START ? ' <b>2007-01 이전 USD는 합성값</b>이고, 이 시기는 중심주가 선이 가격보다 훨씬 아래라 내내 천장 모드다.' : ''}</p>`;
 }
 
 function cell(m) { return `${pctU(m.cagr)} / ${pctU(m.mdd)} <span style="color:var(--text-secondary)">(${m.calmar.toFixed(2)})</span>`; }

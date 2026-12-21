@@ -23,8 +23,10 @@ LIMIT_CAP = {"bottom": True, "middle": False, "top": True}
 NO_BUY_ON_MOC = {"bottom": False, "middle": False, "top": True}
 
 VARIANTS = {
-    # 최종안: 추세 점수 + 기한 30/3/4 + 계좌 낙폭 비례 투입 + 주간 시드 갱신 + 현금 이자(과거 단기금리)
-    "final":    dict(trend=True,  days={"bottom": 30, "middle": 3, "top": 4}, scale="dd", cash_rate="hist", seed_every="W"),
+    # 최종안 (2026-12-22): 추세 점수 없음 + 기한 30/3/4 + 계좌 낙폭 비례 투입 × 0.9 + 주간 시드 갱신 + 현금 이자(과거 단기금리)
+    "final":    dict(trend=False, days={"bottom": 30, "middle": 3, "top": 4}, scale="dd", scale_mul=0.9, cash_rate="hist", seed_every="W"),
+    # 추세판: 직전 최종안 (추세 점수 + 30/3/4 + 낙폭 비례 × 1.0)
+    "trend":    dict(trend=True,  days={"bottom": 30, "middle": 3, "top": 4}, scale="dd", scale_mul=1.0, cash_rate="hist", seed_every="W"),
     # 이전안: 추세 점수 + 50/10/5, 전액 투입
     "prev":     dict(trend=True,  days={"bottom": 50, "middle": 10, "top": 5}, scale=1.0, cash_rate=0.0, seed_every="D"),
     # 원안: 추세 점수 없음, 50/50/7, 전액 투입
@@ -165,7 +167,7 @@ def run(prices, start="2007-03-01", end=None, variant="final", days=None,
         if n_prev < 7 and k > 0:
             tier = n_prev + 1
             p = TIERS[mode]
-            sc = max(0.4, 1 + 2 * (last_eq / peak_eq - 1)) if scale == "dd" else scale
+            sc = cfg.get("scale_mul", 1.0) * max(0.4, 1 + 2 * (last_eq / peak_eq - 1)) if scale == "dd" else scale
             B = min(order_seed * sc * p["w"][tier - 1] * k, cash)
             L = usd[t - 1] * (1 + p["buy"][tier - 1])
             skip = False

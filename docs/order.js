@@ -1,4 +1,4 @@
-import * as E from './engine.js?v=202612202259';
+import * as E from './engine.js?v=202612220606';
 
 // 최종안 설정
 const CFG = E.VARIANTS.final;
@@ -78,17 +78,20 @@ function compute(tN = P.dates.length) {
   const lots = S.lots.slice().sort((a, b) => a.d.localeCompare(b.d));
   const held = lots.reduce((a, l) => a + l.qty * c0, 0);
   const cash = S.cash ?? 0, eq = cash + held;
+  // 밀린 체결 확인이 있으면 미래 주문 계산은 미리보기만 하고 저장값(전고점·시드)은 건드리지 않는다
+  const commit = !(tN === P.dates.length && pendingIdx() >= 0);
   // 전고점은 평가액이 넘으면 따라 올린다
-  if (S.cash != null && (S.peak == null || eq > S.peak)) { S.peak = Math.round(eq * 100) / 100; save(); $('peak').value = S.peak; }
-  const peak = S.peak ?? eq, dd = peak > 0 ? Math.min(0, eq / peak - 1) : 0, sc = E.ddScale(dd);
+  let peak = S.peak ?? eq;
+  if (S.cash != null && (S.peak == null || eq > S.peak)) { peak = Math.round(eq * 100) / 100; if (commit) { S.peak = peak; save(); $('peak').value = S.peak; } }
+  const dd = peak > 0 ? Math.min(0, eq / peak - 1) : 0, sc = E.ddScale(dd, CFG.scaleMul ?? 1);
   // 주간 시드 = 현금 + 보유 매수원가 (실현 손익만 반영), 주가 바뀌면 새로 고정
   const book = cash + lots.reduce((a, l) => a + l.cost, 0);
   // 새 주가 시작됐거나, 직접 넣은 값이 아니면서 비어 있거나 예전 방식(v1)으로 저장된 시드면 다시 고정
+  let seed = S.seed ?? book;
   if (S.cash != null && (S.seedWk !== wk || S.seed == null || (!S.seedManual && S.ver !== 2))) {
-    if (S.seedWk !== wk) S.seedManual = false;
-    S.seed = Math.round(book * 100) / 100; S.seedWk = wk; S.ver = 2; save(); $('seed').value = S.seed;
+    seed = Math.round(book * 100) / 100;
+    if (commit) { if (S.seedWk !== wk) S.seedManual = false; S.seed = seed; S.seedWk = wk; S.ver = 2; save(); $('seed').value = S.seed; }
   }
-  const seed = S.seed ?? book;
   const sells = lots.filter(l => l.d < day).map(l => ({ l, moc: l.exp <= day }));
   const out = { day, mode, pw, s, k, c0, cash, eq, peak, dd, sc, seed, book, lots, sells, order: null, reason: null, feeR, tN };
   const curWk = weeks.at(-1); out.preview = tN === P.dates.length && curWk.key === wk ? curWk : null;
@@ -123,7 +126,6 @@ function render() {
   $('o-mode').className = 'chip ' + o.mode; $('o-mode').textContent = E.MODE_KO[o.mode] + ' 모드';
   $('o-why').innerHTML = [
     ['모드 근거', `${o.pw.last} QQQ ${o.pw.close.toFixed(2)} ÷ 중심주가 ${o.pw.center.toFixed(2)} → 이격도 <b>${pct(o.pw.disp)}</b>`],
-    ['추세 점수', `<b>${o.s > 0 ? '+' : ''}${o.s}</b> (${last} 종가까지) → 배수 <b>${o.k}</b>`],
     ['전일 종가', usd(o.c0)],
   ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
   $('o-preview').innerHTML = o.preview ? `다음 주 모드는 이번 주 마지막 QQQ 종가로 정해집니다. ${o.preview.last} 기준 이격도 ${pct(o.preview.disp)} — 이대로면 다음 주는 <b>${E.MODE_KO[o.preview.mode]} 모드</b>${o.preview.mode !== o.mode ? '로 바뀝니다' : '가 유지됩니다'}.` : '';
@@ -171,7 +173,7 @@ function render() {
   $('acct-sum').innerHTML = S.cash == null ? '<dt>안내</dt><dd>현금을 넣으면 주문이 계산됩니다. 처음이면 계좌 전체 금액을 현금으로 넣으세요.</dd>' : [
     ['평가액', `${usd(o.eq, 0)} (현금 ${usd(o.cash, 0)} + 보유 ${usd(o.eq - o.cash, 0)})`],
     ['계좌 낙폭', `${(o.dd * 100).toFixed(1)}% (전고점 ${usd(o.peak, 0)})`],
-    ['투입 비중', `<b>${(o.sc * 100).toFixed(0)}%</b> = max(40%, 1 + 2 × 낙폭)`],
+    ['투입 비중', `<b>${(o.sc * 100).toFixed(0)}%</b> = 0.9 × max(40%, 1 + 2 × 낙폭)`],
   ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
 
   // 보유 건

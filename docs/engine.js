@@ -11,16 +11,19 @@ export const LIMIT_CAP = { bottom: true, middle: false, top: true };
 export const NO_BUY_ON_MOC = { bottom: false, middle: false, top: true };
 
 export const VARIANTS = {
-  // 최종안: 추세 점수 + 기한 30/3/4 + 계좌 낙폭 비례 투입 + 주간 시드 갱신 + 현금 RP 이자(과거 단기금리)
-  final:    { trend: true,  days: { bottom: 30, middle: 3, top: 4 }, scale: 'dd', cashRate: 'hist', seedEvery: 'W' },
+  // 최종안 (2026-12-22): 추세 점수 없음 + 기한 30/3/4 + 계좌 낙폭 비례 투입 × 0.9 + 주간 시드 갱신 + 현금 RP 이자(과거 단기금리)
+  //   추세 점수는 같은 빈도로 무작위로 쉬는 가짜 필터와 구분되지 않아 빼고, 대신 투입 비중을 0.9배로 낮췄다
+  final:    { trend: false, days: { bottom: 30, middle: 3, top: 4 }, scale: 'dd', scaleMul: 0.9, cashRate: 'hist', seedEvery: 'W' },
+  // 추세판: 직전 최종안 (추세 점수 + 30/3/4 + 낙폭 비례 × 1.0)
+  trend:    { trend: true,  days: { bottom: 30, middle: 3, top: 4 }, scale: 'dd', scaleMul: 1, cashRate: 'hist', seedEvery: 'W' },
   // 이전안: 추세 점수 + 50/10/5, 전액 투입
   prev:     { trend: true,  days: { bottom: 50, middle: 10, top: 5 }, scale: 1, cashRate: 0, seedEvery: 'D' },
   // 원안: 추세 점수 없음, 50/50/7, 전액 투입
   original: { trend: false, days: { bottom: 50, middle: 50, top: 7 }, scale: 1, cashRate: 0, seedEvery: 'D' },
 };
 // 연평균 미국 3개월 국채 금리 근사 (현금 RP 이자 대용). 2025~2026은 추정치
-// 계좌 낙폭 비례 투입 비중: 전고점이면 100%, 낙폭 1%p마다 2%p 줄이고 40% 아래로는 내리지 않는다
-export const ddScale = dd => Math.max(0.4, 1 + 2 * dd);
+// 계좌 낙폭 비례 투입 비중: 전고점이면 100%, 낙폭 1%p마다 2%p 줄이고 40% 아래로는 내리지 않는다. mul: 전체 배율(최종안 0.9)
+export const ddScale = (dd, mul = 1) => mul * Math.max(0.4, 1 + 2 * dd);
 export const HIST_RATE = { 2007: .044, 2008: .014, 2009: .0015, 2010: .0014, 2011: .0005, 2012: .0009, 2013: .0006, 2014: .0003,
   2015: .0005, 2016: .0032, 2017: .0093, 2018: .0194, 2019: .0206, 2020: .0036, 2021: .0005, 2022: .0202, 2023: .0507,
   2024: .0497, 2025: .041, 2026: .036 };
@@ -106,7 +109,7 @@ export function run(P, opt = {}) {
     const k = kFn ? (t >= 25 ? kFn(usd, t, mode) : 1) : multiplier(mode, s, cfg.trend);
     if (lots.length < 7 && k > 0) {
       const tier = lots.length + 1, p = TIERS[mode];
-      const sc = scaleRule ? scaleRule({ mode, t, usd, eq: lastEq, peak: peakEq, s }) : scale === 'dd' ? ddScale(lastEq / peakEq - 1) : scale;
+      const sc = scaleRule ? scaleRule({ mode, t, usd, eq: lastEq, peak: peakEq, s }) : scale === 'dd' ? ddScale(lastEq / peakEq - 1, cfg.scaleMul ?? 1) : scale;
       const B = Math.min(orderSeed * sc * p.w[tier - 1] * k, cash);
       let L = usd[t - 1] * (1 + p.buy[tier - 1]);
       let skip = false;
@@ -242,7 +245,7 @@ export function nextOrder(P, res) {
   const tier = lots.length + 1, p = TIERS[mode];
   if (NO_BUY_ON_MOC[mode] && lots.some(l => l.exp === tN)) { out.reason = '천장 모드: 오늘 청산 기한인 보유분이 있어 매수 안 함'; return out; }
   const dd = lastE.eq / Math.max(...res.equity.map(e => e.eq), res.capital) - 1;
-  const sc = res.cfg.scale === 'dd' ? ddScale(dd) : res.cfg.scale;
+  const sc = res.cfg.scale === 'dd' ? ddScale(dd, res.cfg.scaleMul ?? 1) : res.cfg.scale;
   out.dd = dd; out.scale = sc;
   const B = Math.min(seed * sc * p.w[tier - 1] * k, cash);
   const base = usd[tN - 1] * (1 + p.buy[tier - 1]);

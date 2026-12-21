@@ -1,6 +1,6 @@
-# USD 중심주가 + 단기 추세 점수 매매법 — 백테스트 페이지
+# USD 중심주가 매매법 — 백테스트·주문 페이지
 
-USD(ProShares Ultra Semiconductors, 반도체 2배)를 QQQ 주간 중심주가 모드 + 단기 추세 점수로 매매하는 전략의 백테스트와 다음 거래일 주문 계산 페이지.
+USD(ProShares Ultra Semiconductors, 반도체 2배)를 QQQ 주간 중심주가 모드로 매매하는 전략의 백테스트와 다음 거래일 주문 계산 페이지.
 
 매매 규칙: [RULES.md](RULES.md) — 최종안은 기한 30/3/4 · 계좌 낙폭 비례 투입 · 시드 매주 갱신.
 
